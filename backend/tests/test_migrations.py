@@ -106,3 +106,30 @@ def test_next_action_migration_describes_date_only_next_actions_as_follow_up(
         assert [tuple(row) for row in rows] == [("Dated", "Follow up"), ("Undated", None)]
     finally:
         probe.dispose()
+
+
+def test_contacts_migration_refuses_to_drop_recruiter_organizations(
+    empty_database_url: str,
+) -> None:
+    """A recruiter Organization is a person; the upgrade stops rather than lose one."""
+    config = _alembic_config()
+    probe = create_engine(empty_database_url)
+    try:
+        command.upgrade(config, "0003")
+        with probe.begin() as connection:
+            connection.execute(
+                text(
+                    "INSERT INTO organizations (organization_type, name, normalized_name, "
+                    "priority, created_at, updated_at) "
+                    "VALUES ('recruiter', 'Jane Doe', 'jane doe', 3, now(), now())"
+                )
+            )
+
+        with pytest.raises(RuntimeError, match="1 Organizations have type 'recruiter'"):
+            command.upgrade(config, "head")
+
+        with probe.connect() as connection:
+            version = connection.execute(text("SELECT version_num FROM alembic_version")).scalar()
+        assert version == "0003"
+    finally:
+        probe.dispose()

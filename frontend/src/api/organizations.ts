@@ -14,7 +14,6 @@ export type OrganizationType = Schemas['OrganizationType']
 /** Display labels for every OrganizationType, in the order forms offer them. */
 export const ORGANIZATION_TYPE_LABELS: Record<OrganizationType, string> = {
   company: 'Company',
-  recruiter: 'Recruiter',
   recruiting_firm: 'Recruiting firm',
   portal: 'Job portal',
 }

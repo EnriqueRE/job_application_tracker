@@ -126,7 +126,7 @@ def roles(response: Any) -> list[str]:
 @pytest.fixture
 def globex(db_session: Session) -> Organization:
     return OrganizationService(db_session).create(
-        name="Globex", organization_type=OrganizationType.RECRUITER
+        name="Globex", organization_type=OrganizationType.RECRUITING_FIRM
     )
 
 

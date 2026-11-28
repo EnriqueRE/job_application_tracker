@@ -229,6 +229,50 @@ export interface paths {
         patch: operations["update_application_event_api_applications__application_id__events__event_id__patch"];
         trace?: never;
     };
+    "/api/applications/{application_id}/involvements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Involvements
+         * @description Who is involved in the Application and how, grouped by Contact.
+         */
+        get: operations["list_involvements_api_applications__application_id__involvements_get"];
+        put?: never;
+        /**
+         * Add Involvements
+         * @description Involve a Contact in the Application in each of the given ways, all or none.
+         */
+        post: operations["add_involvements_api_applications__application_id__involvements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/applications/{application_id}/involvements/{involvement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Involvement
+         * @description Remove one Involvement; the Contact stays.
+         */
+        delete: operations["remove_involvement_api_applications__application_id__involvements__involvement_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/applications/{application_id}/restore": {
         parameters: {
             query?: never;
@@ -268,6 +312,52 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Contacts
+         * @description Contacts ordered by name.
+         */
+        get: operations["list_contacts_api_contacts_get"];
+        put?: never;
+        /** Create Contact */
+        post: operations["create_contact_api_contacts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/{contact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Contact */
+        get: operations["get_contact_api_contacts__contact_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Contact
+         * @description Delete a Contact and their Involvements; the Applications stay.
+         */
+        delete: operations["delete_contact_api_contacts__contact_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Contact
+         * @description Change only the fields sent.
+         */
+        patch: operations["update_contact_api_contacts__contact_id__patch"];
         trace?: never;
     };
     "/api/health": {
@@ -691,6 +781,114 @@ export interface components {
             /** Kept Override Ids */
             kept_override_ids: number[];
         };
+        /** ContactCreate */
+        ContactCreate: {
+            /** Email */
+            email?: string | null;
+            /** Linkedin Url */
+            linkedin_url?: string | null;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes?: string | null;
+            /** Organization Id */
+            organization_id?: number | null;
+            /** Phone */
+            phone?: string | null;
+            /** Title */
+            title?: string | null;
+        };
+        /**
+         * ContactDetail
+         * @description A Contact with their Involvements across Applications, oldest first.
+         */
+        ContactDetail: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string | null;
+            /** Id */
+            id: number;
+            /** Involvements */
+            involvements: components["schemas"]["ContactInvolvementRead"][];
+            /** Linkedin Url */
+            linkedin_url: string | null;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string | null;
+            organization: components["schemas"]["ApplicationOrganization"] | null;
+            /** Phone */
+            phone: string | null;
+            /** Title */
+            title: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ContactInvolvementRead
+         * @description One of a Contact's Involvements, with the Application it is on.
+         */
+        ContactInvolvementRead: {
+            application: components["schemas"]["InvolvementApplication"];
+            /** Id */
+            id: number;
+            kind: components["schemas"]["InvolvementKind"];
+        };
+        /** ContactRead */
+        ContactRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string | null;
+            /** Id */
+            id: number;
+            /** Linkedin Url */
+            linkedin_url: string | null;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string | null;
+            organization: components["schemas"]["ApplicationOrganization"] | null;
+            /** Phone */
+            phone: string | null;
+            /** Title */
+            title: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ContactUpdate
+         * @description Partial update: only the fields sent change. The name can't be null.
+         */
+        ContactUpdate: {
+            /** Email */
+            email?: string | null;
+            /** Linkedin Url */
+            linkedin_url?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Organization Id */
+            organization_id?: number | null;
+            /** Phone */
+            phone?: string | null;
+            /** Title */
+            title?: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -708,6 +906,46 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "error";
+        };
+        /**
+         * InvolvementApplication
+         * @description The Application an Involvement is on, as shown on a Contact.
+         */
+        InvolvementApplication: {
+            /** Archived At */
+            archived_at: string | null;
+            current_status: components["schemas"]["ApplicationStatus"];
+            /** Id */
+            id: number;
+            organization: components["schemas"]["ApplicationOrganization"];
+            /** Role */
+            role: string;
+        };
+        /**
+         * InvolvementCreate
+         * @description Involve a Contact in the Application in one or more ways, all or none.
+         */
+        InvolvementCreate: {
+            /** Contact Id */
+            contact_id: number;
+            /** Kinds */
+            kinds: components["schemas"]["InvolvementKind"][];
+        };
+        /**
+         * InvolvementKind
+         * @description How a Contact takes part in an Application.
+         * @enum {string}
+         */
+        InvolvementKind: "recruiter" | "hiring_manager" | "interviewer" | "referral" | "outreach" | "other";
+        /**
+         * InvolvementRead
+         * @description One Involvement on an Application, with the Contact.
+         */
+        InvolvementRead: {
+            contact: components["schemas"]["ContactRead"];
+            /** Id */
+            id: number;
+            kind: components["schemas"]["InvolvementKind"];
         };
         /**
          * NextActionChange
@@ -791,7 +1029,7 @@ export interface components {
          * @description Kinds of Organization an Application can be with.
          * @enum {string}
          */
-        OrganizationType: "company" | "recruiter" | "recruiting_firm" | "portal";
+        OrganizationType: "company" | "recruiting_firm" | "portal";
         /**
          * OrganizationUpdate
          * @description Partial update: only the fields sent change. Name, type and priority can't be null.
@@ -1339,6 +1577,109 @@ export interface operations {
             };
         };
     };
+    list_involvements_api_applications__application_id__involvements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvolvementRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_involvements_api_applications__application_id__involvements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvolvementCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvolvementRead"][];
+                };
+            };
+            /** @description The Contact already has one of those kinds here */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_involvement_api_applications__application_id__involvements__involvement_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+                involvement_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     restore_application_api_applications__application_id__restore_post: {
         parameters: {
             query?: never;
@@ -1423,6 +1764,168 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApplicationStatusRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_contacts_api_contacts_get: {
+        parameters: {
+            query?: {
+                /** @description Case-insensitive substring of the name */
+                q?: string;
+                /** @description Only Contacts who work at this Organization now */
+                organization_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_contact_api_contacts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_contact_api_contacts__contact_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_contact_api_contacts__contact_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_contact_api_contacts__contact_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contact_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactDetail"];
                 };
             };
             /** @description Validation Error */

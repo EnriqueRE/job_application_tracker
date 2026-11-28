@@ -4,6 +4,7 @@ import ApiStatus from '@/components/ApiStatus.vue'
 const links = [
   { to: '/applications', label: 'Applications' },
   { to: '/organizations', label: 'Organizations' },
+  { to: '/contacts', label: 'Contacts' },
 ]
 </script>
 

@@ -69,13 +69,13 @@ def test_optional_fields_default_when_omitted(client: TestClient) -> None:
 def test_list_is_ordered_by_name_and_searchable_by_name(client: TestClient) -> None:
     create(client, name="Globex")
     create(client, name="acme")
-    create(client, name="Initech", organization_type="recruiter")
+    create(client, name="Initech", organization_type="recruiting_firm")
 
     assert names(client.get("/api/organizations")) == ["acme", "Globex", "Initech"]
     assert names(client.get("/api/organizations", params={"q": "GLOB"})) == ["Globex"]
-    assert names(client.get("/api/organizations", params={"organization_type": "recruiter"})) == [
-        "Initech"
-    ]
+    assert names(
+        client.get("/api/organizations", params={"organization_type": "recruiting_firm"})
+    ) == ["Initech"]
 
 
 def test_name_is_required_and_type_must_be_a_known_value(client: TestClient) -> None:

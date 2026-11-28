@@ -11,6 +11,7 @@ import {
   useUpdateApplication,
   type ApplicationUpdate,
 } from '@/api/applications'
+import ApplicationContacts from '@/components/ApplicationContacts.vue'
 import ApplicationTimeline from '@/components/ApplicationTimeline.vue'
 import MarkdownSection from '@/components/MarkdownSection.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -171,6 +172,8 @@ const facts = computed(() => {
       :source="application[item.field]"
       :save="saveField(item.field)"
     />
+
+    <ApplicationContacts :application-id="application.id" />
 
     <ApplicationTimeline :application="application" />
   </article>

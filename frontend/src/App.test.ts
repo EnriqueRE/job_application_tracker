@@ -33,7 +33,11 @@ describe('App layout', () => {
     const { wrapper, router } = await mountAt('/applications')
 
     const nav = wrapper.get('nav')
-    expect(nav.findAll('a').map((a) => a.text())).toEqual(['Applications', 'Organizations'])
+    expect(nav.findAll('a').map((a) => a.text())).toEqual([
+      'Applications',
+      'Organizations',
+      'Contacts',
+    ])
 
     await nav.findAll('a')[1]!.trigger('click')
     await flushPromises()

@@ -1,4 +1,4 @@
-"""ORM models for Organization, Application and Application Event."""
+"""ORM models for Organization, Application, Application Event, Contact and Involvement."""
 
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ from tracker.db import Base
 from tracker.domain.enums import (
     ApplicationEventType,
     ApplicationStatus,
+    InvolvementKind,
     OrganizationType,
     WorkArrangement,
 )
@@ -58,7 +59,7 @@ class ArchiveMixin:
 
 
 class Organization(Base, TimestampMixin, ArchiveMixin):
-    """A company, recruiter, recruiting firm, or job portal."""
+    """A company, recruiting firm, or job portal; never a single person (that is a Contact)."""
 
     __tablename__ = "organizations"
 
@@ -77,6 +78,7 @@ class Organization(Base, TimestampMixin, ArchiveMixin):
     notes: Mapped[str | None] = mapped_column(Text)
 
     applications: Mapped[list[Application]] = relationship(back_populates="organization")
+    contacts: Mapped[list[Contact]] = relationship(back_populates="organization")
 
     __table_args__ = (
         UniqueConstraint(
@@ -130,6 +132,9 @@ class Application(Base, TimestampMixin, ArchiveMixin):
         cascade="all, delete-orphan",
         order_by="ApplicationEvent.id",
     )
+    involvements: Mapped[list[Involvement]] = relationship(
+        back_populates="application", cascade="all, delete-orphan", passive_deletes=True
+    )
 
     __table_args__ = (
         CheckConstraint(
@@ -168,4 +173,61 @@ class ApplicationEvent(Base):
 
     __table_args__ = (
         Index("ix_application_events_application_occurred", "application_id", "occurred_at"),
+    )
+
+
+class Contact(Base, TimestampMixin):
+    """A person the candidate deals with in a job search."""
+
+    __tablename__ = "contacts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    title: Mapped[str | None] = mapped_column(String(255))
+    """Their job, free text."""
+    organization_id: Mapped[int | None] = mapped_column(
+        ForeignKey("organizations.id", ondelete="RESTRICT")
+    )
+    """Where they work now."""
+    email: Mapped[str | None] = mapped_column(String(320))
+    phone: Mapped[str | None] = mapped_column(String(64))
+    linkedin_url: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
+
+    organization: Mapped[Organization | None] = relationship(back_populates="contacts")
+    involvements: Mapped[list[Involvement]] = relationship(
+        back_populates="contact",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="Involvement.id",
+    )
+
+    __table_args__ = (Index("ix_contacts_organization_id", "organization_id"),)
+
+
+class Involvement(Base):
+    """How one Contact takes part in one Application."""
+
+    __tablename__ = "involvements"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    contact_id: Mapped[int] = mapped_column(
+        ForeignKey("contacts.id", ondelete="CASCADE"), nullable=False
+    )
+    application_id: Mapped[int] = mapped_column(
+        ForeignKey("applications.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[InvolvementKind] = mapped_column(
+        _enum_column(InvolvementKind, "involvement_kind"), nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    contact: Mapped[Contact] = relationship(back_populates="involvements")
+    application: Mapped[Application] = relationship(back_populates="involvements")
+
+    __table_args__ = (
+        UniqueConstraint("contact_id", "application_id", "kind", name="contact_application_kind"),
+        Index("ix_involvements_application_id", "application_id"),
     )

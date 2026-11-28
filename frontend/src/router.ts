@@ -3,6 +3,9 @@ import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
 import ApplicationDetailView from './views/ApplicationDetailView.vue'
 import ApplicationFormView from './views/ApplicationFormView.vue'
 import ApplicationsView from './views/ApplicationsView.vue'
+import ContactDetailView from './views/ContactDetailView.vue'
+import ContactFormView from './views/ContactFormView.vue'
+import ContactsView from './views/ContactsView.vue'
 import NotFoundView from './views/NotFoundView.vue'
 import OrganizationFormView from './views/OrganizationFormView.vue'
 import OrganizationsView from './views/OrganizationsView.vue'
@@ -34,6 +37,16 @@ export function createAppRouter(history: RouterHistory = createWebHistory()) {
         component: OrganizationFormView,
         props: true,
       },
+      { path: '/contacts', name: 'contacts', component: ContactsView },
+      // `/contacts/new` must stay ahead of any `/contacts/:id` route.
+      { path: '/contacts/new', name: 'contact-new', component: ContactFormView },
+      {
+        path: '/contacts/:id(\\d+)/edit',
+        name: 'contact-edit',
+        component: ContactFormView,
+        props: true,
+      },
+      { path: '/contacts/:id(\\d+)', name: 'contact-detail', component: ContactDetailView },
       { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
     ],
   })
