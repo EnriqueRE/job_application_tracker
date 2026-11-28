@@ -924,6 +924,111 @@
         "title": "ApplicationUpdate",
         "type": "object"
       },
+      "BulkResult": {
+        "description": "Every selected Application after a Bulk Action, in the order they were given.",
+        "properties": {
+          "applications": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationRead"
+            },
+            "title": "Applications",
+            "type": "array"
+          }
+        },
+        "required": [
+          "applications"
+        ],
+        "title": "BulkResult",
+        "type": "object"
+      },
+      "BulkSelection": {
+        "description": "The Applications a Bulk Action applies to.",
+        "properties": {
+          "application_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1,
+            "title": "Application Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "application_ids"
+        ],
+        "title": "BulkSelection",
+        "type": "object"
+      },
+      "BulkStatusChange": {
+        "description": "A status-bearing Application Event to add to every selected Application.",
+        "properties": {
+          "application_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 1,
+            "title": "Application Ids",
+            "type": "array"
+          },
+          "event_type": {
+            "$ref": "#/components/schemas/ApplicationEventType"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "occurred_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurred At"
+          }
+        },
+        "required": [
+          "application_ids",
+          "event_type"
+        ],
+        "title": "BulkStatusChange",
+        "type": "object"
+      },
+      "BulkStatusResult": {
+        "description": "The selected Applications after a bulk status change. ``kept_override_ids`` lists the\nones that got the event but kept their Status Override.",
+        "properties": {
+          "applications": {
+            "items": {
+              "$ref": "#/components/schemas/ApplicationRead"
+            },
+            "title": "Applications",
+            "type": "array"
+          },
+          "kept_override_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Kept Override Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "applications",
+          "kept_override_ids"
+        ],
+        "title": "BulkStatusResult",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1561,6 +1666,132 @@
           }
         },
         "summary": "Create Application",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
+    "/api/applications/bulk/archive": {
+      "post": {
+        "description": "Archive the Active ones among the given Applications.",
+        "operationId": "bulk_archive_api_applications_bulk_archive_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkSelection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bulk Archive",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
+    "/api/applications/bulk/restore": {
+      "post": {
+        "description": "Restore the Archived ones among the given Applications. Refused (409) while any of\ntheir Organizations is Archived.",
+        "operationId": "bulk_restore_api_applications_bulk_restore_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkSelection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bulk Restore",
+        "tags": [
+          "applications"
+        ]
+      }
+    },
+    "/api/applications/bulk/status": {
+      "post": {
+        "description": "Add the same status-bearing Application Event to every given Application.",
+        "operationId": "bulk_change_status_api_applications_bulk_status_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkStatusChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkStatusResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Bulk Change Status",
         "tags": [
           "applications"
         ]

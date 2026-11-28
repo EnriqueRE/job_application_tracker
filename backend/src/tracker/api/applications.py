@@ -1,4 +1,4 @@
-"""Applications: CRUD, filters, status counts, due soon, archive/restore."""
+"""Applications: CRUD, filters, status counts, due soon, archive/restore, Bulk Actions."""
 
 from datetime import date
 from typing import Annotated
@@ -11,6 +11,10 @@ from tracker.api.schemas.applications import (
     ApplicationDetail,
     ApplicationRead,
     ApplicationUpdate,
+    BulkResult,
+    BulkSelection,
+    BulkStatusChange,
+    BulkStatusResult,
     StatusCount,
 )
 from tracker.db import get_session
@@ -73,6 +77,46 @@ def due_applications(
     """Non-archived Applications whose next action date is overdue or within the next
     7 days of ``today``, soonest first."""
     return ApplicationService(session).due(today or server_today)
+
+
+# Bulk Actions are registered before the ``/{application_id}`` routes so that ``bulk`` is
+# not read as an id. Each one applies to all the given Applications or to none.
+
+
+@router.post("/bulk/status", response_model=BulkStatusResult)
+def bulk_change_status(payload: BulkStatusChange, session: SessionDep) -> BulkStatusResult:
+    """Add the same status-bearing Application Event to every given Application."""
+    applications = ApplicationService(session).add_event_to_many(
+        payload.application_ids,
+        payload.event_type,
+        occurred_at=payload.occurred_at,
+        notes=payload.notes,
+    )
+    session.commit()
+    return BulkStatusResult.model_validate(
+        {
+            "applications": applications,
+            "kept_override_ids": [a.id for a in applications if a.status_overridden],
+        },
+        from_attributes=True,
+    )
+
+
+@router.post("/bulk/archive", response_model=BulkResult)
+def bulk_archive(payload: BulkSelection, session: SessionDep) -> BulkResult:
+    """Archive the Active ones among the given Applications."""
+    applications = ApplicationService(session).archive_many(payload.application_ids)
+    session.commit()
+    return BulkResult.model_validate({"applications": applications}, from_attributes=True)
+
+
+@router.post("/bulk/restore", response_model=BulkResult)
+def bulk_restore(payload: BulkSelection, session: SessionDep) -> BulkResult:
+    """Restore the Archived ones among the given Applications. Refused (409) while any of
+    their Organizations is Archived."""
+    applications = ApplicationService(session).restore_many(payload.application_ids)
+    session.commit()
+    return BulkResult.model_validate({"applications": applications}, from_attributes=True)
 
 
 @router.post("", response_model=ApplicationDetail, status_code=201)

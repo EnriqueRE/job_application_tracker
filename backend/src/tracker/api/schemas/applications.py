@@ -129,3 +129,30 @@ class ApplicationDetail(ApplicationRead):
     interview_notes: str | None
     application_notes: str | None
     events: list[ApplicationTimelineEvent]
+
+
+class BulkSelection(BaseModel):
+    """The Applications a Bulk Action applies to."""
+
+    application_ids: list[int] = Field(min_length=1)
+
+
+class BulkResult(BaseModel):
+    """Every selected Application after a Bulk Action, in the order they were given."""
+
+    applications: list[ApplicationRead]
+
+
+class BulkStatusChange(BulkSelection):
+    """A status-bearing Application Event to add to every selected Application."""
+
+    event_type: ApplicationEventType
+    occurred_at: datetime | None = None
+    notes: str | None = None
+
+
+class BulkStatusResult(BulkResult):
+    """The selected Applications after a bulk status change. ``kept_override_ids`` lists the
+    ones that got the event but kept their Status Override."""
+
+    kept_override_ids: list[int]

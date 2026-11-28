@@ -340,3 +340,18 @@ def test_vacancy_url_must_be_an_http_url(client: TestClient, acme: Organization)
     url = f"/api/applications/{created['id']}"
     assert client.patch(url, json={"vacancy_url": "ftp://jobs.example.com"}).status_code == 422
     assert client.patch(url, json={"vacancy_url": None}).json()["vacancy_url"] is None
+
+
+def test_restoring_is_refused_while_the_organization_is_archived(
+    client: TestClient, acme: Organization
+) -> None:
+    application = create(client, acme)
+    client.post(f"/api/applications/{application['id']}/archive")
+    assert client.post(f"/api/organizations/{acme.id}/archive").status_code == 200
+
+    response = client.post(f"/api/applications/{application['id']}/restore")
+
+    assert response.status_code == 409
+    assert "Acme Corp" in response.json()["detail"]
+    detail = client.get(f"/api/applications/{application['id']}").json()
+    assert detail["archived_at"] is not None

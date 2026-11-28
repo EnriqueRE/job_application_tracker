@@ -11,6 +11,7 @@ from tracker.services.errors import (
     DuplicateOrganizationError,
     InvalidValueError,
     NotFoundError,
+    OrganizationArchivedError,
     OrganizationInUseError,
 )
 from tracker.services.organizations import OrganizationService, normalize_name
@@ -23,6 +24,7 @@ __all__ = [
     "DuplicateOrganizationError",
     "InvalidValueError",
     "NotFoundError",
+    "OrganizationArchivedError",
     "OrganizationInUseError",
     "OrganizationService",
     "SortOrder",

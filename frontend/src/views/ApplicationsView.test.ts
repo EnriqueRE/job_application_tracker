@@ -32,6 +32,8 @@ function counts(nonZero: Partial<Record<ApplicationStatus, number>> = {}) {
 
 interface FakeBackend {
   applications?: Application[] | RouteHandler
+  /** Extra routes, such as the Bulk Action endpoints. */
+  routes?: Record<string, RouteHandler>
   due?: Application[]
   counts?: Schemas['StatusCount'][]
 }
@@ -42,6 +44,7 @@ async function mountAt(path: string, backend: FakeBackend = {}) {
     'GET /api/applications': Array.isArray(list) ? () => Response.json(list) : list,
     'GET /api/applications/due': () => Response.json(backend.due ?? []),
     'GET /api/applications/status-counts': () => Response.json(backend.counts ?? counts()),
+    ...backend.routes,
   })
   const router = createAppRouter(createMemoryHistory())
   await router.push(path)
@@ -70,6 +73,7 @@ describe('Applications list', () => {
 
     const table = wrapper.get('table')
     expect(table.findAll('thead th').map((th) => th.text())).toEqual([
+      '',
       'Organization',
       'Role',
       'Pipeline Status',
@@ -81,6 +85,7 @@ describe('Applications list', () => {
       .findAll('td')
       .map((td) => td.text())
     expect(cells).toEqual([
+      '',
       'Globex',
       'Staff Engineer',
       'Technical interview',
@@ -286,7 +291,7 @@ describe('Applications list', () => {
       makeApplication({ role: 'C', applied_at: '2026-10-20', next_action_at: '2026-11-13' }),
     ]
     const roles = (wrapper: Awaited<ReturnType<typeof mountAt>>['wrapper']) =>
-      wrapper.findAll('tbody tr').map((tr) => tr.findAll('td')[1]!.text())
+      wrapper.findAll('tbody tr').map((tr) => tr.findAll('td')[2]!.text())
     const headerButton = (wrapper: Awaited<ReturnType<typeof mountAt>>['wrapper'], label: string) =>
       wrapper.findAll('thead button').find((button) => button.text().startsWith(label))!
 
@@ -320,6 +325,133 @@ describe('Applications list', () => {
 
       expect(roles(wrapper)).toEqual(['C', 'B', 'A'])
       expect(headerButton(wrapper, 'Role').attributes('aria-label')).toContain('descending')
+    })
+  })
+  describe('Bulk Actions', () => {
+    type Wrapper = Awaited<ReturnType<typeof mountAt>>['wrapper']
+    const rowCheckbox = (wrapper: Wrapper, role: string) =>
+      wrapper.get(`input[type="checkbox"][aria-label="Select ${role}"]`)
+    const bulkBar = (wrapper: Wrapper) => wrapper.find('[role="region"][aria-label="Bulk Actions"]')
+    const bulkButton = (wrapper: Wrapper, label: string) =>
+      bulkBar(wrapper)
+        .findAll('button')
+        .find((button) => button.text().startsWith(label))
+    const bulkRequests = (fetchMock: Awaited<ReturnType<typeof mountAt>>['fetchMock']) =>
+      fetchMock.mock.calls
+        .map(([input]) => input as Request)
+        .filter((request) => new URL(request.url).pathname.startsWith('/api/applications/bulk/'))
+
+    const active = makeApplication({ id: 1, role: 'Alpha' })
+    const alsoActive = makeApplication({ id: 2, role: 'Beta' })
+    const archived = makeApplication({ id: 3, role: 'Gamma', archived_at: '2026-10-30T09:00:00Z' })
+
+    it('selects every row on screen from the header, and clears the selection on a filter change', async () => {
+      const { wrapper } = await mountAt('/applications', { applications: [active, alsoActive] })
+
+      await wrapper.get('input[type="checkbox"][aria-label="Select all shown"]').setValue(true)
+
+      expect(bulkBar(wrapper).text()).toContain('2 selected')
+      expect(rowCheckbox(wrapper, 'Beta').element).toHaveProperty('checked', true)
+
+      await wrapper.get('input[name="role"]').setValue('alp')
+      await flushPromises()
+
+      expect(bulkBar(wrapper).exists()).toBe(false)
+      expect(rowCheckbox(wrapper, 'Alpha').element).toHaveProperty('checked', false)
+    })
+
+    it('archives the selected Active Applications in one request', async () => {
+      const { wrapper, fetchMock } = await mountAt('/applications?archived=true', {
+        applications: [active, alsoActive, archived],
+        routes: {
+          'POST /api/applications/bulk/archive': () => Response.json({ applications: [] }),
+        },
+      })
+      fetchMock.mockClear()
+      expect(bulkBar(wrapper).exists()).toBe(false)
+
+      await rowCheckbox(wrapper, 'Alpha').setValue(true)
+      await rowCheckbox(wrapper, 'Gamma').setValue(true)
+
+      const archiveButton = bulkButton(wrapper, 'Archive')!
+      expect(archiveButton.text()).toBe('Archive 1')
+      await archiveButton.trigger('click')
+      await flushPromises()
+
+      const [request] = bulkRequests(fetchMock)
+      expect(request?.method).toBe('POST')
+      expect(new URL(request!.url).pathname).toBe('/api/applications/bulk/archive')
+      expect(await request!.json()).toEqual({ application_ids: [1] })
+      expect(requestsMade(fetchMock)).toContain('GET /api/applications?include_archived=true')
+      expect(rowCheckbox(wrapper, 'Alpha').element).toHaveProperty('checked', true)
+      expect(rowCheckbox(wrapper, 'Gamma').element).toHaveProperty('checked', true)
+    })
+    it('restores the selected Archived Applications, showing why when it is refused', async () => {
+      const { wrapper, fetchMock } = await mountAt('/applications?archived=true', {
+        applications: [active, archived],
+        routes: {
+          'POST /api/applications/bulk/restore': () =>
+            Response.json({ detail: 'Acme is archived; restore it first' }, { status: 409 }),
+        },
+      })
+      fetchMock.mockClear()
+
+      await wrapper.get('input[type="checkbox"][aria-label="Select all shown"]').setValue(true)
+      const restoreButton = bulkButton(wrapper, 'Restore')!
+      expect(restoreButton.text()).toBe('Restore 1')
+      await restoreButton.trigger('click')
+      await flushPromises()
+
+      const [request] = bulkRequests(fetchMock)
+      expect(new URL(request!.url).pathname).toBe('/api/applications/bulk/restore')
+      expect(await request!.json()).toEqual({ application_ids: [3] })
+      expect(bulkBar(wrapper).get('[role="alert"]').text()).toContain(
+        'Acme is archived; restore it first',
+      )
+    })
+    it('changes the status of every selected Application after confirming, reporting kept overrides', async () => {
+      const pinned = makeApplication({ id: 2, role: 'Beta', status_overridden: true })
+      const { wrapper, fetchMock } = await mountAt('/applications', {
+        applications: [active, pinned],
+        routes: {
+          'POST /api/applications/bulk/status': () =>
+            Response.json({
+              applications: [{ ...active, current_status: 'no_response' }, pinned],
+              kept_override_ids: [2],
+            }),
+        },
+      })
+      fetchMock.mockClear()
+      await wrapper.get('input[type="checkbox"][aria-label="Select all shown"]').setValue(true)
+
+      await bulkButton(wrapper, 'Change status')!.trigger('click')
+      const options = bulkBar(wrapper)
+        .findAll('select[name="event_type"] option')
+        .map((option) => option.attributes('value'))
+      expect(options).not.toContain('note')
+      expect(options).not.toContain('follow_up')
+      expect(options).not.toContain('contacted')
+      await bulkBar(wrapper).get('select[name="event_type"]').setValue('no_response')
+      await bulkBar(wrapper).get('input[name="occurred_at"]').setValue('2026-11-20T09:00')
+      await bulkBar(wrapper).get('input[name="notes"]').setValue('Gone quiet')
+      await bulkBar(wrapper).get('form').trigger('submit')
+
+      expect(bulkRequests(fetchMock)).toEqual([])
+      expect(bulkBar(wrapper).text()).toContain('Add No response to 2 Applications?')
+      await bulkButton(wrapper, 'Confirm')!.trigger('click')
+      await flushPromises()
+
+      const [request] = bulkRequests(fetchMock)
+      expect(new URL(request!.url).pathname).toBe('/api/applications/bulk/status')
+      expect(await request!.json()).toEqual({
+        application_ids: [1, 2],
+        event_type: 'no_response',
+        occurred_at: new Date('2026-11-20T09:00').toISOString(),
+        notes: 'Gone quiet',
+      })
+      expect(bulkBar(wrapper).get('[role="status"]').text()).toBe(
+        '1 changed to No response; 1 kept their Status Override.',
+      )
     })
   })
 })

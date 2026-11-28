@@ -22,6 +22,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/applications/bulk/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Archive
+         * @description Archive the Active ones among the given Applications.
+         */
+        post: operations["bulk_archive_api_applications_bulk_archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/applications/bulk/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Restore
+         * @description Restore the Archived ones among the given Applications. Refused (409) while any of
+         *     their Organizations is Archived.
+         */
+        post: operations["bulk_restore_api_applications_bulk_restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/applications/bulk/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Change Status
+         * @description Add the same status-bearing Application Event to every given Application.
+         */
+        post: operations["bulk_change_status_api_applications_bulk_status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/applications/due": {
         parameters: {
             query?: never;
@@ -547,6 +608,46 @@ export interface components {
             vacancy_url?: string | null;
             work_arrangement?: components["schemas"]["WorkArrangement"] | null;
         };
+        /**
+         * BulkResult
+         * @description Every selected Application after a Bulk Action, in the order they were given.
+         */
+        BulkResult: {
+            /** Applications */
+            applications: components["schemas"]["ApplicationRead"][];
+        };
+        /**
+         * BulkSelection
+         * @description The Applications a Bulk Action applies to.
+         */
+        BulkSelection: {
+            /** Application Ids */
+            application_ids: number[];
+        };
+        /**
+         * BulkStatusChange
+         * @description A status-bearing Application Event to add to every selected Application.
+         */
+        BulkStatusChange: {
+            /** Application Ids */
+            application_ids: number[];
+            event_type: components["schemas"]["ApplicationEventType"];
+            /** Notes */
+            notes?: string | null;
+            /** Occurred At */
+            occurred_at?: string | null;
+        };
+        /**
+         * BulkStatusResult
+         * @description The selected Applications after a bulk status change. ``kept_override_ids`` lists the
+         *     ones that got the event but kept their Status Override.
+         */
+        BulkStatusResult: {
+            /** Applications */
+            applications: components["schemas"]["ApplicationRead"][];
+            /** Kept Override Ids */
+            kept_override_ids: number[];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -761,6 +862,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApplicationDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_archive_api_applications_bulk_archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkSelection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_restore_api_applications_bulk_restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkSelection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_change_status_api_applications_bulk_status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkStatusChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkStatusResult"];
                 };
             };
             /** @description Validation Error */
