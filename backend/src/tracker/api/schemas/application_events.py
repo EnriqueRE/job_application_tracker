@@ -1,10 +1,11 @@
 """Schemas for an Application's timeline (Application Events) and its Status Override."""
 
-from datetime import datetime
+from datetime import date, datetime
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from tracker.domain import ApplicationEventType, ApplicationStatus
+from tracker.api.schemas.applications import NextActionDescription
+from tracker.domain import ApplicationEventType, ApplicationStatus, NextActionChoice
 
 
 class ApplicationStatusRead(BaseModel):
@@ -29,14 +30,36 @@ class ApplicationEventRead(BaseModel):
     created_at: datetime
 
 
+class NextActionChange(BaseModel):
+    """What logging an Application Event does to the Next Action. ``at`` and ``description``
+    are required for ``replace`` and refused otherwise."""
+
+    choice: NextActionChoice = NextActionChoice.KEEP
+    at: date | None = None
+    description: NextActionDescription | None = None
+
+
 class ApplicationEventCreate(BaseModel):
     """A new Application Event. ``resulting_status`` defaults to the status the
-    event type implies (none for ``contacted``, ``follow_up`` and ``note``)."""
+    event type implies (none for ``contacted``, ``follow_up`` and ``note``).
+
+    ``next_action`` is applied in the same transaction; omitted, the Next Action is kept.
+    """
 
     event_type: ApplicationEventType
     occurred_at: datetime | None = None
     notes: str | None = None
     resulting_status: ApplicationStatus | None = None
+    next_action: NextActionChange = Field(default_factory=NextActionChange)
+
+
+class ApplicationEventTypeRead(BaseModel):
+    """One Application Event type: the Pipeline Status it sets (if any) and the Next Action
+    choice logging it starts on."""
+
+    event_type: ApplicationEventType
+    resulting_status: ApplicationStatus | None
+    next_action_default: NextActionChoice
 
 
 class ApplicationEventUpdate(BaseModel):

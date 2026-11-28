@@ -33,6 +33,7 @@ const items = computed(() =>
         >
           <span class="truncate font-medium">{{ application.organization.name }}</span>
           <span class="truncate">{{ application.role }}</span>
+          <span class="truncate text-xs">{{ application.next_action_description }}</span>
           <span
             :class="
               cn('text-xs', overdue ? 'font-semibold text-destructive' : 'text-muted-foreground')

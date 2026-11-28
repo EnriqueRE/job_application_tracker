@@ -26,6 +26,11 @@ const confirmingDelete = ref<number | null>(null)
 
 const events = computed(() => [...props.application.events].reverse())
 
+const nextAction = computed(() => {
+  const { next_action_at: at, next_action_description: description } = props.application
+  return at && description ? { at, description } : null
+})
+
 const formatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 function formatWhen(iso: string | null): string {
@@ -72,6 +77,7 @@ const formSaving = computed(() => add.isPending.value || update.isPending.value)
 
     <ApplicationEventForm
       v-if="editing === 'new'"
+      :next-action="nextAction"
       :saving="formSaving"
       :error="formError"
       @submit="onSubmit"

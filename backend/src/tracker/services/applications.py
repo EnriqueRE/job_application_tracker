@@ -14,6 +14,7 @@ from tracker.domain import (
     ApplicationEvent,
     ApplicationEventType,
     ApplicationStatus,
+    NextActionChoice,
     Organization,
     status_for_event,
 )
@@ -31,6 +32,7 @@ UPDATABLE_FIELDS = frozenset(
         "vacancy_age",
         "applied_at",
         "next_action_at",
+        "next_action_description",
         "job_description",
         "interview_notes",
         "application_notes",
@@ -43,7 +45,7 @@ EVENT_UPDATABLE_FIELDS = frozenset({"event_type", "occurred_at", "notes", "resul
 
 
 DUE_SOON_DAYS = 7
-"""An Application is due soon when its next action date is overdue or within this many days."""
+"""An Application is Due Soon when its Next Action is Overdue or due within this many days."""
 
 
 class ApplicationSort(StrEnum):
@@ -65,6 +67,15 @@ def _reject_unknown(fields: dict[str, Any]) -> None:
         raise InvalidValueError(f"Application has no settable fields {sorted(unknown)}")
 
 
+def _require_complete_next_action(at: date | None, description: str | None) -> None:
+    """A Next Action has both a date and a description, or the Application has none."""
+    if (at is None) != (description is None):
+        missing = "description" if description is None else "date"
+        raise InvalidValueError(
+            f"A Next Action needs both a date and a description; the {missing} is missing"
+        )
+
+
 class ApplicationService:
     """Operations on Applications and their Application Events.
 
@@ -79,6 +90,9 @@ class ApplicationService:
     def create(self, *, organization_id: int, role: str, **fields: Any) -> Application:
         """Create an Application in ``saved``; ``fields`` are optional ``UPDATABLE_FIELDS``."""
         _reject_unknown(fields)
+        _require_complete_next_action(
+            fields.get("next_action_at"), fields.get("next_action_description")
+        )
         self._require_organization(organization_id)
         application = Application(organization_id=organization_id, role=role, **fields)
         self.session.add(application)
@@ -135,8 +149,8 @@ class ApplicationService:
         return counts
 
     def due(self, today: date, *, within_days: int = DUE_SOON_DAYS) -> list[Application]:
-        """Non-archived Applications whose next action date is overdue or at most
-        ``within_days`` after ``today``, soonest first (then oldest id)."""
+        """Active Applications whose Next Action is Overdue or due at most ``within_days``
+        after ``today``, soonest first (then oldest id)."""
         statement = (
             select(Application)
             .where(
@@ -149,9 +163,14 @@ class ApplicationService:
         return list(self.session.scalars(statement))
 
     def update(self, application_id: int, **changes: Any) -> Application:
-        """Change any of ``UPDATABLE_FIELDS``."""
+        """Change any of ``UPDATABLE_FIELDS``. The Next Action must end up with both a date and
+        a description, or neither."""
         _reject_unknown(changes)
         application = self.get(application_id)
+        _require_complete_next_action(
+            changes.get("next_action_at", application.next_action_at),
+            changes.get("next_action_description", application.next_action_description),
+        )
         if "organization_id" in changes:
             self._require_organization(changes["organization_id"])
         for field, value in changes.items():
@@ -222,13 +241,34 @@ class ApplicationService:
         occurred_at: datetime | None = None,
         notes: str | None = None,
         resulting_status: ApplicationStatus | None = None,
+        next_action: NextActionChoice = NextActionChoice.KEEP,
+        next_action_at: date | None = None,
+        next_action_description: str | None = None,
     ) -> ApplicationEvent:
         """Append an Application Event; a status-bearing one sets the Pipeline Status
         (unless a Status Override is in effect), any other leaves it unchanged.
 
         ``resulting_status`` defaults to the status the event type implies (if any).
+        ``next_action`` keeps, clears or replaces the Next Action in the same flush; a
+        replacement takes ``next_action_at`` and ``next_action_description``, both required.
         """
+        if next_action is NextActionChoice.REPLACE:
+            if next_action_at is None or next_action_description is None:
+                raise InvalidValueError(
+                    "Replacing the Next Action needs both a date and a description"
+                )
+        elif next_action_at is not None or next_action_description is not None:
+            raise InvalidValueError(
+                f"A Next Action date or description is only taken when replacing it, not on "
+                f"{next_action}"
+            )
         application = self.get(application_id)
+        if next_action is NextActionChoice.CLEAR:
+            application.next_action_at = None
+            application.next_action_description = None
+        elif next_action is NextActionChoice.REPLACE:
+            application.next_action_at = next_action_at
+            application.next_action_description = next_action_description
         status = resulting_status or status_for_event(event_type)
         event = ApplicationEvent(
             application=application,

@@ -4,6 +4,27 @@
  */
 
 export interface paths {
+    "/api/application-event-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Application Event Types
+         * @description Every Application Event type with the Pipeline Status it sets (null when it leaves
+         *     the status unchanged) and the Next Action choice logging it starts on.
+         */
+        get: operations["list_application_event_types_api_application_event_types_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/applications": {
         parameters: {
             query?: never;
@@ -174,7 +195,8 @@ export interface paths {
         put?: never;
         /**
          * Add Application Event
-         * @description Add an Application Event and re-derive the Pipeline Status.
+         * @description Add an Application Event, re-derive the Pipeline Status and keep, clear or replace
+         *     the Next Action, all at once.
          */
         post: operations["add_application_event_api_applications__application_id__events_post"];
         delete?: never;
@@ -365,6 +387,8 @@ export interface components {
             location?: string | null;
             /** Next Action At */
             next_action_at?: string | null;
+            /** Next Action Description */
+            next_action_description?: string | null;
             /** Organization Id */
             organization_id: number;
             /** Role */
@@ -408,6 +432,8 @@ export interface components {
             location: string | null;
             /** Next Action At */
             next_action_at: string | null;
+            /** Next Action Description */
+            next_action_description: string | null;
             organization: components["schemas"]["ApplicationOrganization"];
             /** Role */
             role: string;
@@ -430,9 +456,12 @@ export interface components {
          * ApplicationEventCreate
          * @description A new Application Event. ``resulting_status`` defaults to the status the
          *     event type implies (none for ``contacted``, ``follow_up`` and ``note``).
+         *
+         *     ``next_action`` is applied in the same transaction; omitted, the Next Action is kept.
          */
         ApplicationEventCreate: {
             event_type: components["schemas"]["ApplicationEventType"];
+            next_action?: components["schemas"]["NextActionChange"];
             /** Notes */
             notes?: string | null;
             /** Occurred At */
@@ -471,6 +500,16 @@ export interface components {
          * @enum {string}
          */
         ApplicationEventType: "saved" | "applied" | "contacted" | "screening" | "interview_scheduled" | "interview_completed" | "technical_interview" | "final_interview" | "follow_up" | "offer" | "rejected" | "withdrawn" | "closed" | "no_response" | "note";
+        /**
+         * ApplicationEventTypeRead
+         * @description One Application Event type: the Pipeline Status it sets (if any) and the Next Action
+         *     choice logging it starts on.
+         */
+        ApplicationEventTypeRead: {
+            event_type: components["schemas"]["ApplicationEventType"];
+            next_action_default: components["schemas"]["NextActionChoice"];
+            resulting_status: components["schemas"]["ApplicationStatus"] | null;
+        };
         /**
          * ApplicationEventUpdate
          * @description Fields to change on an Application Event; omitted fields stay as they are.
@@ -518,6 +557,8 @@ export interface components {
             location: string | null;
             /** Next Action At */
             next_action_at: string | null;
+            /** Next Action Description */
+            next_action_description: string | null;
             organization: components["schemas"]["ApplicationOrganization"];
             /** Role */
             role: string;
@@ -596,6 +637,8 @@ export interface components {
             location?: string | null;
             /** Next Action At */
             next_action_at?: string | null;
+            /** Next Action Description */
+            next_action_description?: string | null;
             /** Organization Id */
             organization_id?: number | null;
             /** Role */
@@ -666,6 +709,25 @@ export interface components {
              */
             status: "ok" | "error";
         };
+        /**
+         * NextActionChange
+         * @description What logging an Application Event does to the Next Action. ``at`` and ``description``
+         *     are required for ``replace`` and refused otherwise.
+         */
+        NextActionChange: {
+            /** At */
+            at?: string | null;
+            /** @default keep */
+            choice: components["schemas"]["NextActionChoice"];
+            /** Description */
+            description?: string | null;
+        };
+        /**
+         * NextActionChoice
+         * @description What logging an Application Event does to the Application's Next Action.
+         * @enum {string}
+         */
+        NextActionChoice: "keep" | "clear" | "replace";
         /** OrganizationCreate */
         OrganizationCreate: {
             /** Career Url */
@@ -802,6 +864,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_application_event_types_api_application_event_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationEventTypeRead"][];
+                };
+            };
+        };
+    };
     list_applications_api_applications_get: {
         parameters: {
             query?: {

@@ -20,6 +20,7 @@ export function makeApplication(fields: Partial<Application> = {}): Application 
     vacancy_age: null,
     applied_at: null,
     next_action_at: null,
+    next_action_description: null,
     current_status: 'saved',
     status_overridden: false,
     created_at: '2026-11-01T10:00:00Z',

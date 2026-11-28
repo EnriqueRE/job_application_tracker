@@ -72,6 +72,19 @@
             ],
             "title": "Next Action At"
           },
+          "next_action_description": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Action Description"
+          },
           "organization_id": {
             "title": "Organization Id",
             "type": "integer"
@@ -232,6 +245,17 @@
             ],
             "title": "Next Action At"
           },
+          "next_action_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Action Description"
+          },
           "organization": {
             "$ref": "#/components/schemas/ApplicationOrganization"
           },
@@ -296,6 +320,7 @@
           "vacancy_age",
           "applied_at",
           "next_action_at",
+          "next_action_description",
           "current_status",
           "status_overridden",
           "created_at",
@@ -310,10 +335,13 @@
         "type": "object"
       },
       "ApplicationEventCreate": {
-        "description": "A new Application Event. ``resulting_status`` defaults to the status the\nevent type implies (none for ``contacted``, ``follow_up`` and ``note``).",
+        "description": "A new Application Event. ``resulting_status`` defaults to the status the\nevent type implies (none for ``contacted``, ``follow_up`` and ``note``).\n\n``next_action`` is applied in the same transaction; omitted, the Next Action is kept.",
         "properties": {
           "event_type": {
             "$ref": "#/components/schemas/ApplicationEventType"
+          },
+          "next_action": {
+            "$ref": "#/components/schemas/NextActionChange"
           },
           "notes": {
             "anyOf": [
@@ -458,6 +486,34 @@
         "title": "ApplicationEventType",
         "type": "string"
       },
+      "ApplicationEventTypeRead": {
+        "description": "One Application Event type: the Pipeline Status it sets (if any) and the Next Action\nchoice logging it starts on.",
+        "properties": {
+          "event_type": {
+            "$ref": "#/components/schemas/ApplicationEventType"
+          },
+          "next_action_default": {
+            "$ref": "#/components/schemas/NextActionChoice"
+          },
+          "resulting_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApplicationStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "event_type",
+          "resulting_status",
+          "next_action_default"
+        ],
+        "title": "ApplicationEventTypeRead",
+        "type": "object"
+      },
       "ApplicationEventUpdate": {
         "description": "Fields to change on an Application Event; omitted fields stay as they are.\n\nChanging ``event_type`` without a ``resulting_status`` re-derives the resulting\nstatus from the new type.",
         "properties": {
@@ -593,6 +649,17 @@
             ],
             "title": "Next Action At"
           },
+          "next_action_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Action Description"
+          },
           "organization": {
             "$ref": "#/components/schemas/ApplicationOrganization"
           },
@@ -657,6 +724,7 @@
           "vacancy_age",
           "applied_at",
           "next_action_at",
+          "next_action_description",
           "current_status",
           "status_overridden",
           "created_at",
@@ -849,6 +917,19 @@
               }
             ],
             "title": "Next Action At"
+          },
+          "next_action_description": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Action Description"
           },
           "organization_id": {
             "anyOf": [
@@ -1067,6 +1148,52 @@
         ],
         "title": "HealthStatus",
         "type": "object"
+      },
+      "NextActionChange": {
+        "description": "What logging an Application Event does to the Next Action. ``at`` and ``description``\nare required for ``replace`` and refused otherwise.",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "choice": {
+            "$ref": "#/components/schemas/NextActionChoice",
+            "default": "keep"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "title": "NextActionChange",
+        "type": "object"
+      },
+      "NextActionChoice": {
+        "description": "What logging an Application Event does to the Application's Next Action.",
+        "enum": [
+          "keep",
+          "clear",
+          "replace"
+        ],
+        "title": "NextActionChoice",
+        "type": "string"
       },
       "OrganizationCreate": {
         "properties": {
@@ -1508,6 +1635,32 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/application-event-types": {
+      "get": {
+        "description": "Every Application Event type with the Pipeline Status it sets (null when it leaves\nthe status unchanged) and the Next Action choice logging it starts on.",
+        "operationId": "list_application_event_types_api_application_event_types_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApplicationEventTypeRead"
+                  },
+                  "title": "Response List Application Event Types Api Application Event Types Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Application Event Types",
+        "tags": [
+          "application-events"
+        ]
+      }
+    },
     "/api/applications": {
       "get": {
         "operationId": "list_applications_api_applications_get",
@@ -2061,7 +2214,7 @@
         ]
       },
       "post": {
-        "description": "Add an Application Event and re-derive the Pipeline Status.",
+        "description": "Add an Application Event, re-derive the Pipeline Status and keep, clear or replace\nthe Next Action, all at once.",
         "operationId": "add_application_event_api_applications__application_id__events_post",
         "parameters": [
           {

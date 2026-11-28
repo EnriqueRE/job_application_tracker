@@ -56,7 +56,10 @@ const facts = computed(() => {
     { label: 'Source', value: app.vacancy_source },
     { label: 'Vacancy age', value: app.vacancy_age },
     { label: 'Applied', value: app.applied_at },
-    { label: 'Next action', value: app.next_action_at },
+    {
+      label: 'Next Action',
+      value: app.next_action_at && `${app.next_action_description} · ${app.next_action_at}`,
+    },
   ].filter((fact) => fact.value)
 })
 </script>

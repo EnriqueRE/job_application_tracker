@@ -78,3 +78,31 @@ leave the Pipeline Status unchanged."""
 def status_for_event(event_type: ApplicationEventType) -> ApplicationStatus | None:
     """Return the Pipeline Status an Application Event of this type implies, if any."""
     return EVENT_STATUS.get(event_type)
+
+
+class NextActionChoice(StrEnum):
+    """What logging an Application Event does to the Application's Next Action."""
+
+    KEEP = "keep"
+    CLEAR = "clear"
+    REPLACE = "replace"
+
+
+OUTCOME_EVENT_TYPES: frozenset[ApplicationEventType] = frozenset(
+    {
+        ApplicationEventType.REJECTED,
+        ApplicationEventType.WITHDRAWN,
+        ApplicationEventType.CLOSED,
+        ApplicationEventType.NO_RESPONSE,
+    }
+)
+"""Event types that end the pursuit, so a pending Next Action is usually moot. ``offer`` is
+not among them: an offer usually comes with something to do."""
+
+
+def default_next_action_choice(event_type: ApplicationEventType) -> NextActionChoice:
+    """The Next Action choice logging an event of this type starts on: clear for an outcome,
+    keep for anything else."""
+    if event_type in OUTCOME_EVENT_TYPES:
+        return NextActionChoice.CLEAR
+    return NextActionChoice.KEEP

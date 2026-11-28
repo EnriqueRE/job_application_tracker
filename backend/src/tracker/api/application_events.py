@@ -49,9 +49,19 @@ def _mutation(event: ApplicationEvent, application: Application) -> ApplicationE
 def add_application_event(
     application_id: int, body: ApplicationEventCreate, session: SessionDep
 ) -> ApplicationEventMutation:
-    """Add an Application Event and re-derive the Pipeline Status."""
+    """Add an Application Event, re-derive the Pipeline Status and keep, clear or replace
+    the Next Action, all at once."""
     service = ApplicationService(session)
-    event = service.add_event(application_id, **body.model_dump())
+    event = service.add_event(
+        application_id,
+        body.event_type,
+        occurred_at=body.occurred_at,
+        notes=body.notes,
+        resulting_status=body.resulting_status,
+        next_action=body.next_action.choice,
+        next_action_at=body.next_action.at,
+        next_action_description=body.next_action.description,
+    )
     session.commit()
     return _mutation(event, service.get(application_id))
 

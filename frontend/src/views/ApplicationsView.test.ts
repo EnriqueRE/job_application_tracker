@@ -184,6 +184,7 @@ describe('Applications list', () => {
             organization: { id: 1, name: 'Initech', organization_type: 'company' },
             role: 'Platform Engineer',
             next_action_at: '2026-11-10',
+            next_action_description: 'Send the take-home',
           }),
           makeApplication({
             id: 5,
@@ -198,6 +199,7 @@ describe('Applications list', () => {
       expect(items).toHaveLength(2)
       expect(items[0]!.text()).toContain('Initech')
       expect(items[0]!.text()).toContain('Platform Engineer')
+      expect(items[0]!.text()).toContain('Send the take-home')
       expect(items[0]!.text()).toContain('Overdue')
       expect(items[0]!.get('a').attributes('href')).toBe('/applications/4')
       expect(items[1]!.text()).toContain('Hooli')
