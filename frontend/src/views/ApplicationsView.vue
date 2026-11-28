@@ -12,7 +12,7 @@ import {
   type Updater,
 } from '@tanstack/vue-table'
 import { ArrowDown, ArrowUp, ArrowUpDown, Plus } from 'lucide-vue-next'
-import { computed, h } from 'vue'
+import { computed, h, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import {
@@ -21,6 +21,7 @@ import {
   useApplications,
   type Application,
 } from '@/api/applications'
+import BulkActionBar from '@/components/BulkActionBar.vue'
 import DueSoonStrip from '@/components/DueSoonStrip.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PipelineStatusCounts from '@/components/PipelineStatusCounts.vue'
@@ -136,6 +137,35 @@ const table = useTable({
   sortDescFirst: false,
 })
 
+/** Ids of the selected Applications. Only rows on screen can be selected, so any change
+ * to the filters (which decide what is on screen) clears the selection. */
+const selectedIds = ref(new Set<number>())
+watch(
+  () => {
+    const { organization, role, statuses, includeArchived } = listQuery.value
+    return JSON.stringify([organization, role, statuses, includeArchived])
+  },
+  () => {
+    selectedIds.value = new Set()
+  },
+)
+const selected = computed(() => data.value.filter((a) => selectedIds.value.has(a.id)))
+
+const allShownSelected = computed(
+  () => data.value.length > 0 && selected.value.length === data.value.length,
+)
+
+function toggleAllShown(checked: boolean) {
+  selectedIds.value = new Set(checked ? data.value.map((a) => a.id) : [])
+}
+
+function toggleSelected(id: number, checked: boolean) {
+  const next = new Set(selectedIds.value)
+  if (checked) next.add(id)
+  else next.delete(id)
+  selectedIds.value = next
+}
+
 function ariaSort(direction: false | 'asc' | 'desc') {
   if (!direction) return undefined
   return direction === 'asc' ? 'ascending' : 'descending'
@@ -195,10 +225,21 @@ function sortLabel(title: string, direction: false | 'asc' | 'desc') {
       Show archived
     </label>
   </form>
+  <BulkActionBar v-if="selected.length" :selected="selected" />
   <div class="overflow-x-auto rounded-md border">
     <table class="w-full text-sm">
       <thead class="bg-muted/50 text-left">
         <tr v-for="group in table.getHeaderGroups()" :key="group.id">
+          <th class="w-10 px-3 py-2">
+            <input
+              type="checkbox"
+              class="size-4 align-middle"
+              aria-label="Select all shown"
+              :checked="allShownSelected"
+              :indeterminate="selected.length > 0 && !allShownSelected"
+              @change="toggleAllShown(($event.target as HTMLInputElement).checked)"
+            />
+          </th>
           <th
             v-for="header in group.headers"
             :key="header.id"
@@ -231,12 +272,21 @@ function sortLabel(title: string, direction: false | 'asc' | 'desc') {
       </thead>
       <tbody>
         <tr v-for="row in table.getRowModel().rows" :key="row.id" class="border-t">
+          <td class="px-3 py-2">
+            <input
+              type="checkbox"
+              class="size-4 align-middle"
+              :aria-label="`Select ${row.original.role}`"
+              :checked="selectedIds.has(row.original.id)"
+              @change="toggleSelected(row.original.id, ($event.target as HTMLInputElement).checked)"
+            />
+          </td>
           <td v-for="cell in row.getAllCells()" :key="cell.id" class="px-3 py-2">
             <FlexRender :cell="cell" />
           </td>
         </tr>
         <tr v-if="!table.getRowModel().rows.length" class="border-t">
-          <td :colspan="columns.length" class="px-3 py-6 text-center text-muted-foreground">
+          <td :colspan="columns.length + 1" class="px-3 py-6 text-center text-muted-foreground">
             <template v-if="applications.isPending.value">Loading Applications…</template>
             <template v-else-if="applications.isError.value">
               Could not load Applications: {{ applications.error.value?.message }}

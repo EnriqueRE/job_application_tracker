@@ -18,7 +18,7 @@ from tracker.domain import (
     status_for_event,
 )
 from tracker.domain.models import utc_now
-from tracker.services.errors import InvalidValueError, NotFoundError
+from tracker.services.errors import InvalidValueError, NotFoundError, OrganizationArchivedError
 
 UPDATABLE_FIELDS = frozenset(
     {
@@ -165,11 +165,41 @@ class ApplicationService:
         self.session.flush()
         return application
 
-    def restore(self, application_id: int) -> Application:
-        application = self.get(application_id)
-        application.archived_at = None
+    def archive_many(self, application_ids: Collection[int]) -> list[Application]:
+        """Archive every given Application; ones already Archived keep their archive date."""
+        applications = self._get_many(application_ids)
+        now = utc_now()
+        for application in applications:
+            if application.archived_at is None:
+                application.archived_at = now
         self.session.flush()
-        return application
+        return applications
+
+    def restore(self, application_id: int) -> Application:
+        """Make an Archived Application Active again; refused while its Organization is
+        Archived."""
+        return self.restore_many([application_id])[0]
+
+    def restore_many(self, application_ids: Collection[int]) -> list[Application]:
+        """Restore every given Application; Active ones are left as they are. Refused as a
+        whole while any of their Organizations is Archived."""
+        applications = self._get_many(application_ids)
+        archived_organizations = sorted(
+            {
+                application.organization.name
+                for application in applications
+                if application.archived_at is not None
+                and application.organization.archived_at is not None
+            }
+        )
+        if archived_organizations:
+            names = ", ".join(archived_organizations)
+            verb, pronoun = ("is", "it") if len(archived_organizations) == 1 else ("are", "them")
+            raise OrganizationArchivedError(f"{names} {verb} archived; restore {pronoun} first")
+        for application in applications:
+            application.archived_at = None
+        self.session.flush()
+        return applications
 
     def delete(self, application_id: int) -> None:
         """Delete an Application and its Application Events for good."""
@@ -212,6 +242,27 @@ class ApplicationService:
             application.current_status = status
         self.session.flush()
         return event
+
+    def add_event_to_many(
+        self,
+        application_ids: Collection[int],
+        event_type: ApplicationEventType,
+        *,
+        occurred_at: datetime | None = None,
+        notes: str | None = None,
+    ) -> list[Application]:
+        """Append the same status-bearing Application Event to every given Application.
+
+        Ones with a Status Override get the event but keep their pinned Pipeline Status.
+        """
+        if status_for_event(event_type) is None:
+            raise InvalidValueError(
+                f"{event_type} does not set a Pipeline Status; a bulk status change needs one"
+            )
+        applications = self._get_many(application_ids)
+        for application in applications:
+            self.add_event(application.id, event_type, occurred_at=occurred_at, notes=notes)
+        return applications
 
     def list_events(self, application_id: int) -> list[ApplicationEvent]:
         """An Application's timeline, in the order the events were added."""
@@ -276,6 +327,20 @@ class ApplicationService:
         )
         application.current_status = latest or ApplicationStatus.SAVED
         self.session.flush()
+
+    def _get_many(self, application_ids: Collection[int]) -> list[Application]:
+        """The given Applications in the given order; raises if any of them is missing."""
+        ids = list(dict.fromkeys(application_ids))
+        found = {
+            application.id: application
+            for application in self.session.scalars(
+                select(Application).where(Application.id.in_(ids))
+            )
+        }
+        missing = [i for i in ids if i not in found]
+        if missing:
+            raise NotFoundError(f"Applications {missing} were not found")
+        return [found[i] for i in ids]
 
     def _require_organization(self, organization_id: int) -> None:
         if self.session.get(Organization, organization_id) is None:

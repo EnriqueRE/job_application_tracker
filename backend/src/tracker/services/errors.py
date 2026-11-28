@@ -22,5 +22,10 @@ class OrganizationInUseError(ConflictError):
     of them is active."""
 
 
+class OrganizationArchivedError(ConflictError):
+    """The Application's Organization is Archived, so the Application cannot be restored:
+    an Archived Organization has no Active Applications."""
+
+
 class InvalidValueError(DomainError, ValueError):
     """A field value is outside what the domain allows (maps to 422)."""

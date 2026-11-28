@@ -34,6 +34,11 @@ export const APPLICATION_EVENT_TYPES = Object.keys(
   APPLICATION_EVENT_TYPE_LABELS,
 ) as ApplicationEventType[]
 
+/** The event types that set a Pipeline Status (the only ones a bulk status change takes). */
+export const STATUS_BEARING_EVENT_TYPES = APPLICATION_EVENT_TYPES.filter(
+  (type) => !['note', 'contacted', 'follow_up'].includes(type),
+)
+
 export function addApplicationEvent(
   applicationId: number,
   body: ApplicationEventCreate,
