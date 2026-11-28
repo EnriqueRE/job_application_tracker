@@ -18,8 +18,8 @@ class DuplicateOrganizationError(ConflictError):
 
 
 class OrganizationInUseError(ConflictError):
-    """The Organization still has Applications: it cannot be deleted, nor archived while any
-    of them is active."""
+    """The Organization still has Applications or Contacts: it cannot be deleted, nor archived
+    while any of its Applications is active."""
 
 
 class OrganizationArchivedError(ConflictError):
@@ -29,3 +29,7 @@ class OrganizationArchivedError(ConflictError):
 
 class InvalidValueError(DomainError, ValueError):
     """A field value is outside what the domain allows (maps to 422)."""
+
+
+class DuplicateInvolvementError(ConflictError):
+    """The Contact already has an Involvement of that kind on the Application."""

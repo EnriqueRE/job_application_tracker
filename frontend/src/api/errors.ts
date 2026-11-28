@@ -31,3 +31,11 @@ export async function unwrap<T>(
   if (error !== undefined || data === undefined) throw toApiError(error, response)
   return data
 }
+
+/** For calls answered with no body (204): resolves, or throws an ApiError from the error body. */
+export async function unwrapEmpty(
+  call: Promise<{ error?: unknown; response: Response }>,
+): Promise<void> {
+  const { error, response } = await call
+  if (error !== undefined || !response.ok) throw toApiError(error, response)
+}

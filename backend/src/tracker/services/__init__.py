@@ -5,9 +5,11 @@ so the caller owns the transaction.
 """
 
 from tracker.services.applications import ApplicationService, ApplicationSort, SortOrder
+from tracker.services.contacts import ContactService
 from tracker.services.errors import (
     ConflictError,
     DomainError,
+    DuplicateInvolvementError,
     DuplicateOrganizationError,
     InvalidValueError,
     NotFoundError,
@@ -20,7 +22,9 @@ __all__ = [
     "ApplicationService",
     "ApplicationSort",
     "ConflictError",
+    "ContactService",
     "DomainError",
+    "DuplicateInvolvementError",
     "DuplicateOrganizationError",
     "InvalidValueError",
     "NotFoundError",

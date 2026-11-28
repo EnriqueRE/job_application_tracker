@@ -5,7 +5,7 @@ from typing import Any
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from tracker.domain import Application, Organization, OrganizationType
+from tracker.domain import Application, Contact, Organization, OrganizationType
 from tracker.domain.models import utc_now
 from tracker.services.errors import (
     DuplicateOrganizationError,
@@ -134,7 +134,8 @@ class OrganizationService:
         return organization
 
     def delete(self, organization_id: int) -> None:
-        """Delete an Organization that has no Applications (archived ones included)."""
+        """Delete an Organization that has no Applications (archived ones included) and no
+        Contacts."""
         organization = self.get(organization_id)
         has_applications = self.session.scalar(
             select(Application.id).where(Application.organization_id == organization_id).limit(1)
@@ -142,6 +143,14 @@ class OrganizationService:
         if has_applications is not None:
             raise OrganizationInUseError(
                 f"Organization {organization_id} still has Applications; archive it instead"
+            )
+        contacts = self.session.scalar(
+            select(func.count(Contact.id)).where(Contact.organization_id == organization_id)
+        )
+        if contacts:
+            noun = "Contact" if contacts == 1 else "Contacts"
+            raise OrganizationInUseError(
+                f"{organization.name} has {contacts} {noun}; move or delete them first"
             )
         self.session.delete(organization)
         self.session.flush()

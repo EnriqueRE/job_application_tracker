@@ -7,9 +7,19 @@ class OrganizationType(StrEnum):
     """Kinds of Organization an Application can be with."""
 
     COMPANY = "company"
-    RECRUITER = "recruiter"
     RECRUITING_FIRM = "recruiting_firm"
     PORTAL = "portal"
+
+
+class InvolvementKind(StrEnum):
+    """How a Contact takes part in an Application."""
+
+    RECRUITER = "recruiter"
+    HIRING_MANAGER = "hiring_manager"
+    INTERVIEWER = "interviewer"
+    REFERRAL = "referral"
+    OUTREACH = "outreach"
+    OTHER = "other"
 
 
 class ApplicationStatus(StrEnum):

@@ -61,7 +61,7 @@ def test_search_matches_name_industry_or_location_and_filters_by_type(
     indeed = organizations.create(
         name="Indeed", organization_type=OrganizationType.PORTAL, location="Austin"
     )
-    acme = organizations.create(name="Acme", organization_type=OrganizationType.RECRUITER)
+    acme = organizations.create(name="Acme", organization_type=OrganizationType.RECRUITING_FIRM)
 
     assert organizations.search() == [acme, datadog, indeed]
     assert organizations.search("observ") == [datadog]
