@@ -2,8 +2,10 @@ import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 
 import {
   APPLICATION_STATUSES,
+  CHANNELS,
   type ApplicationFilters,
   type ApplicationStatus,
+  type Channel,
 } from '@/api/applications'
 
 /** Columns of the Applications list that can be sorted. */
@@ -24,12 +26,14 @@ export interface ListSort {
 /**
  * Everything the Applications list shows, as kept in the URL query string so it
  * survives reloads and back/forward:
- * `?organization=&role=&status=offer&status=applied&archived=true&sort=role&order=asc`.
+ * `?organization=&role=&status=offer&status=applied&channel=other&archived=true&sort=role&order=asc`.
  */
 export interface ApplicationListQuery {
   organization: string
   role: string
   statuses: ApplicationStatus[]
+  /** One Channel, or undefined for all. */
+  channel: Channel | undefined
   includeArchived: boolean
   sort: ListSort
 }
@@ -56,6 +60,7 @@ export function parseListQuery(query: LocationQuery): ApplicationListQuery {
     statuses: all(query.status).filter((status): status is ApplicationStatus =>
       APPLICATION_STATUSES.includes(status as ApplicationStatus),
     ),
+    channel: CHANNELS.find((channel) => channel === first(query.channel)),
     includeArchived: first(query.archived) === 'true',
     sort,
   }
@@ -69,6 +74,7 @@ export function serializeListQuery(list: ApplicationListQuery): LocationQueryRaw
   if (list.statuses.length) {
     query.status = list.statuses.length === 1 ? list.statuses[0] : list.statuses
   }
+  if (list.channel) query.channel = list.channel
   if (list.includeArchived) query.archived = 'true'
   if (list.sort.column !== DEFAULT_SORT.column || list.sort.desc !== DEFAULT_SORT.desc) {
     query.sort = list.sort.column
@@ -83,6 +89,7 @@ export function toApiFilters(list: ApplicationListQuery): ApplicationFilters {
     organization: list.organization,
     role: list.role,
     statuses: list.statuses,
+    channel: list.channel,
     includeArchived: list.includeArchived,
   }
 }

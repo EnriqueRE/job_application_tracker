@@ -3,7 +3,7 @@
 import pytest
 from sqlalchemy.orm import Session
 
-from tracker.domain import OrganizationType
+from tracker.domain import Channel, OrganizationType
 from tracker.services import (
     ApplicationService,
     DuplicateOrganizationError,
@@ -121,7 +121,9 @@ def test_organization_with_active_applications_cannot_be_archived(
     organizations: OrganizationService, db_session: Session
 ) -> None:
     acme = organizations.create(name="Acme", organization_type=OrganizationType.COMPANY)
-    ApplicationService(db_session).create(organization_id=acme.id, role="Backend Engineer")
+    ApplicationService(db_session).create(
+        organization_id=acme.id, role="Backend Engineer", channel=Channel.OTHER
+    )
 
     with pytest.raises(OrganizationInUseError, match="1 active Application"):
         organizations.archive(acme.id)
@@ -134,7 +136,9 @@ def test_organization_whose_applications_are_all_archived_can_be_archived(
 ) -> None:
     acme = organizations.create(name="Acme", organization_type=OrganizationType.COMPANY)
     applications = ApplicationService(db_session)
-    application = applications.create(organization_id=acme.id, role="Backend Engineer")
+    application = applications.create(
+        organization_id=acme.id, role="Backend Engineer", channel=Channel.OTHER
+    )
     applications.archive(application.id)
 
     organizations.archive(acme.id)

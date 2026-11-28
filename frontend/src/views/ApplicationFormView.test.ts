@@ -66,6 +66,7 @@ describe('New Application page', () => {
     await flushPromises()
     await wrapper.get('[role="option"]').trigger('click')
     await wrapper.get('input[name="role"]').setValue('Backend Engineer')
+    await wrapper.get('select[name="channel"]').setValue('company_website')
     await wrapper.get('select[name="work_arrangement"]').setValue('remote')
     await wrapper.get('input[name="vacancy_url"]').setValue('https://jobs.example.com/1')
     await wrapper.get('input[name="applied_at"]').setValue('2026-11-10')
@@ -79,6 +80,7 @@ describe('New Application page', () => {
       location: null,
       work_arrangement: 'remote',
       vacancy_source: null,
+      channel: 'company_website',
       vacancy_url: 'https://jobs.example.com/1',
       applied_at: '2026-11-10',
       next_action_at: null,
@@ -100,6 +102,7 @@ describe('New Application page', () => {
     const text = wrapper.text()
     expect(text).toContain('Organization is required.')
     expect(text).toContain('Role is required.')
+    expect(text).toContain('Channel is required.')
     expect(text).toContain('Vacancy URL must start with http:// or https://.')
     expect(requestsMade(fetchMock).filter((r) => r.startsWith('POST'))).toEqual([])
   })
@@ -139,6 +142,7 @@ describe('New Application page', () => {
     await flushPromises()
     await wrapper.get('[role="option"]').trigger('click')
     await wrapper.get('input[name="role"]').setValue('Engineer')
+    await wrapper.get('select[name="channel"]').setValue('linkedin')
     await wrapper.get('form[data-testid="application-form"]').trigger('submit')
     await flushPromises()
 
@@ -174,6 +178,7 @@ describe('New Application page', () => {
     expect(wrapper.get('[data-testid="selected-organization"]').text()).toBe('Initech')
 
     await wrapper.get('input[name="role"]').setValue('Engineer')
+    await wrapper.get('select[name="channel"]').setValue('linkedin')
     await wrapper.get('form[data-testid="application-form"]').trigger('submit')
     await flushPromises()
 

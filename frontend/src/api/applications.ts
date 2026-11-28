@@ -11,6 +11,7 @@ export type ApplicationUpdate = Schemas['ApplicationUpdate']
 export type ApplicationStatus = Schemas['ApplicationStatus']
 export type StatusCount = Schemas['StatusCount']
 export type WorkArrangement = Schemas['WorkArrangement']
+export type Channel = Schemas['Channel']
 
 /** Display labels for every Pipeline Status, in pipeline order. */
 export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
@@ -35,6 +36,17 @@ export const WORK_ARRANGEMENT_LABELS: Record<WorkArrangement, string> = {
   onsite: 'On-site',
   unspecified: 'Unspecified',
 }
+
+/** Display labels for every Channel (where the candidate applied), in the order forms offer them. */
+export const CHANNEL_LABELS: Record<Channel, string> = {
+  linkedin: 'LinkedIn',
+  company_website: 'Company website',
+  job_portal: 'Job portal',
+  recruiting_firm: 'Recruiting firm',
+  other: 'Other',
+}
+
+export const CHANNELS = Object.keys(CHANNEL_LABELS) as Channel[]
 
 /** Root query key for everything Application-shaped; invalidate it after any change. */
 export const APPLICATIONS_KEY = ['applications'] as const
@@ -142,6 +154,8 @@ export interface ApplicationFilters {
   role?: string
   /** Keep Applications in any of these Pipeline Statuses (all when empty). */
   statuses?: ApplicationStatus[]
+  /** Keep Applications with this Channel (all when undefined). */
+  channel?: Channel
   includeArchived?: boolean
 }
 
@@ -151,11 +165,13 @@ export function fetchApplications(filters: ApplicationFilters = {}): Promise<App
     organization?: string
     role?: string
     status?: ApplicationStatus[]
+    channel?: Channel[]
     include_archived?: boolean
   } = {}
   if (filters.organization?.trim()) query.organization = filters.organization.trim()
   if (filters.role?.trim()) query.role = filters.role.trim()
   if (filters.statuses?.length) query.status = filters.statuses
+  if (filters.channel) query.channel = [filters.channel]
   if (filters.includeArchived) query.include_archived = true
   return unwrap(api.GET('/api/applications', { params: { query } }))
 }

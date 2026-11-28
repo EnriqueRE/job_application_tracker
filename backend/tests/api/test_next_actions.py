@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from tracker.domain import Organization, OrganizationType
+from tracker.domain import Channel, Organization, OrganizationType
 from tracker.services import ApplicationService, OrganizationService
 
 CHASE = {"next_action_at": "2026-12-03", "next_action_description": "Chase recruiter"}
@@ -22,7 +22,8 @@ def acme(db_session: Session) -> Organization:
 
 def create(client: TestClient, acme: Organization, **fields: Any) -> dict[str, Any]:
     response = client.post(
-        "/api/applications", json={"organization_id": acme.id, "role": "Engineer", **fields}
+        "/api/applications",
+        json={"organization_id": acme.id, "role": "Engineer", "channel": "other", **fields},
     )
     assert response.status_code == 201, response.text
     result: dict[str, Any] = response.json()
@@ -70,7 +71,8 @@ def test_create_refuses_an_incomplete_next_action(
     client: TestClient, acme: Organization, fields: dict[str, str]
 ) -> None:
     response = client.post(
-        "/api/applications", json={"organization_id": acme.id, "role": "Engineer", **fields}
+        "/api/applications",
+        json={"organization_id": acme.id, "role": "Engineer", "channel": "other", **fields},
     )
 
     assert response.status_code == 422, response.text
@@ -261,7 +263,9 @@ def test_bulk_status_change_keeps_the_next_action_even_for_an_outcome(
 
 def test_the_database_refuses_half_a_next_action(db_session: Session, acme: Organization) -> None:
     """The rule holds below the service too, so no code path can store half a Next Action."""
-    application = ApplicationService(db_session).create(organization_id=acme.id, role="Engineer")
+    application = ApplicationService(db_session).create(
+        organization_id=acme.id, role="Engineer", channel=Channel.OTHER
+    )
     application.next_action_description = "Chase recruiter"
 
     with pytest.raises(IntegrityError):

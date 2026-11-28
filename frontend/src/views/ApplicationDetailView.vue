@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 
 import {
   APPLICATION_STATUS_LABELS,
+  CHANNEL_LABELS,
   WORK_ARRANGEMENT_LABELS,
   useApplication,
   useArchiveApplication,
@@ -54,6 +55,7 @@ const facts = computed(() => {
   return [
     { label: 'Location', value: app.location },
     { label: 'Work arrangement', value: WORK_ARRANGEMENT_LABELS[app.work_arrangement] },
+    { label: 'Channel', value: CHANNEL_LABELS[app.channel] },
     { label: 'Source', value: app.vacancy_source },
     { label: 'Vacancy age', value: app.vacancy_age },
     { label: 'Applied', value: app.applied_at },

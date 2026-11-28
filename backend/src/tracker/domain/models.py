@@ -24,6 +24,7 @@ from tracker.db import Base
 from tracker.domain.enums import (
     ApplicationEventType,
     ApplicationStatus,
+    Channel,
     InvolvementKind,
     OrganizationType,
     WorkArrangement,
@@ -107,6 +108,9 @@ class Application(Base, TimestampMixin, ArchiveMixin):
         nullable=False,
     )
     vacancy_source: Mapped[str | None] = mapped_column(String(255))
+    """Free-text detail of where the candidate applied; ``channel`` is the fixed category."""
+    channel: Mapped[Channel] = mapped_column(_enum_column(Channel, "channel"), nullable=False)
+    """The Channel: where the candidate applied."""
     vacancy_url: Mapped[str | None] = mapped_column(Text)
     vacancy_age: Mapped[str | None] = mapped_column(String(128))
     applied_at: Mapped[date | None] = mapped_column(Date)

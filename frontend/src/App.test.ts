@@ -37,6 +37,7 @@ describe('App layout', () => {
       'Applications',
       'Organizations',
       'Contacts',
+      'Analytics',
     ])
 
     await nav.findAll('a')[1]!.trigger('click')

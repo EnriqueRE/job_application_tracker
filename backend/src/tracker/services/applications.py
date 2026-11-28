@@ -14,6 +14,7 @@ from tracker.domain import (
     ApplicationEvent,
     ApplicationEventType,
     ApplicationStatus,
+    Channel,
     NextActionChoice,
     Organization,
     status_for_event,
@@ -28,6 +29,7 @@ UPDATABLE_FIELDS = frozenset(
         "location",
         "work_arrangement",
         "vacancy_source",
+        "channel",
         "vacancy_url",
         "vacancy_age",
         "applied_at",
@@ -87,14 +89,18 @@ class ApplicationService:
 
     # Applications
 
-    def create(self, *, organization_id: int, role: str, **fields: Any) -> Application:
+    def create(
+        self, *, organization_id: int, role: str, channel: Channel, **fields: Any
+    ) -> Application:
         """Create an Application in ``saved``; ``fields`` are optional ``UPDATABLE_FIELDS``."""
         _reject_unknown(fields)
         _require_complete_next_action(
             fields.get("next_action_at"), fields.get("next_action_description")
         )
         self._require_organization(organization_id)
-        application = Application(organization_id=organization_id, role=role, **fields)
+        application = Application(
+            organization_id=organization_id, role=role, channel=channel, **fields
+        )
         self.session.add(application)
         self.session.flush()
         return application
@@ -111,12 +117,14 @@ class ApplicationService:
         organization_name: str | None = None,
         role: str | None = None,
         statuses: Collection[ApplicationStatus] = (),
+        channels: Collection[Channel] = (),
         include_archived: bool = False,
         sort: ApplicationSort = ApplicationSort.APPLIED_AT,
         order: SortOrder = SortOrder.DESC,
     ) -> list[Application]:
         """Filter Applications. ``organization_name`` and ``role`` are case-insensitive
-        substrings; ``statuses`` keeps Applications in any of the given Pipeline Statuses.
+        substrings; ``statuses`` keeps Applications in any of the given Pipeline Statuses and
+        ``channels`` those with any of the given Channels.
 
         Ordered by the ``sort`` date in ``order`` (Applications without that date last either
         way), then newest id. Default: most recently applied first.
@@ -128,6 +136,8 @@ class ApplicationService:
             statement = statement.where(Application.role.ilike(f"%{role.strip()}%"))
         if statuses:
             statement = statement.where(Application.current_status.in_(statuses))
+        if channels:
+            statement = statement.where(Application.channel.in_(channels))
         if not include_archived:
             statement = statement.where(Application.archived_at.is_(None))
         column = getattr(Application, sort.value)

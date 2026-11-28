@@ -20,7 +20,8 @@ def acme(db_session: Session) -> Organization:
 
 def create(client: TestClient, organization: Organization, role: str = "Engineer") -> int:
     response = client.post(
-        "/api/applications", json={"organization_id": organization.id, "role": role}
+        "/api/applications",
+        json={"organization_id": organization.id, "role": role, "channel": "other"},
     )
     assert response.status_code == 201, response.text
     application_id: int = response.json()["id"]

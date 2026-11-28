@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from tracker.domain import OrganizationType
+from tracker.domain import Channel, OrganizationType
 from tracker.services import ApplicationService, OrganizationService
 
 
@@ -15,7 +15,11 @@ def application_id(db_session: Session) -> int:
     acme = OrganizationService(db_session).create(
         name="Acme", organization_type=OrganizationType.COMPANY
     )
-    return ApplicationService(db_session).create(organization_id=acme.id, role="Engineer").id
+    return (
+        ApplicationService(db_session)
+        .create(organization_id=acme.id, role="Engineer", channel=Channel.OTHER)
+        .id
+    )
 
 
 def add_event(client: TestClient, application_id: int, **body: Any) -> dict[str, Any]:
@@ -160,6 +164,7 @@ def test_an_event_on_another_applications_timeline_is_not_found(
     other = ApplicationService(db_session).create(
         organization_id=ApplicationService(db_session).get(application_id).organization_id,
         role="Designer",
+        channel=Channel.OTHER,
     )
     event = add_event(client, other.id, event_type="applied")["event"]
 

@@ -18,8 +18,11 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   APPLICATION_STATUS_LABELS,
   APPLICATION_STATUSES,
+  CHANNEL_LABELS,
+  CHANNELS,
   useApplications,
   type Application,
+  type Channel,
 } from '@/api/applications'
 import BulkActionBar from '@/components/BulkActionBar.vue'
 import DueSoonStrip from '@/components/DueSoonStrip.vue'
@@ -142,8 +145,8 @@ const table = useTable({
 const selectedIds = ref(new Set<number>())
 watch(
   () => {
-    const { organization, role, statuses, includeArchived } = listQuery.value
-    return JSON.stringify([organization, role, statuses, includeArchived])
+    const { organization, role, statuses, channel, includeArchived } = listQuery.value
+    return JSON.stringify([organization, role, statuses, channel, includeArchived])
   },
   () => {
     selectedIds.value = new Set()
@@ -213,6 +216,25 @@ function sortLabel(title: string, direction: false | 'asc' | 'desc') {
         :value="listQuery.role"
         @input="onTextFilter('role', $event)"
       />
+    </label>
+    <label class="flex flex-col gap-1 text-sm">
+      <span class="font-medium">Channel</span>
+      <select
+        name="channel"
+        class="h-9 rounded-md border bg-background px-2"
+        :value="listQuery.channel ?? ''"
+        @change="
+          updateListQuery({
+            channel: (($event.target as HTMLSelectElement).value || undefined) as
+              Channel | undefined,
+          })
+        "
+      >
+        <option value="">All</option>
+        <option v-for="channel in CHANNELS" :key="channel" :value="channel">
+          {{ CHANNEL_LABELS[channel] }}
+        </option>
+      </select>
     </label>
     <label class="flex h-9 items-center gap-2 text-sm">
       <input

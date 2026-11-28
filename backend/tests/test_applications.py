@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from tracker.domain import (
     ApplicationEventType,
     ApplicationStatus,
+    Channel,
     Organization,
     OrganizationType,
     WorkArrangement,
@@ -42,6 +43,7 @@ def test_new_application_starts_saved_with_its_markdown_texts(
     created = applications.create(
         organization_id=acme.id,
         role="Backend Engineer",
+        channel=Channel.OTHER,
         job_description="# Backend Engineer\n\nPython, Postgres.",
         interview_notes="- Ask about on-call",
         application_notes="Referred by Ana",
@@ -60,7 +62,7 @@ def test_new_application_starts_saved_with_its_markdown_texts(
 
 def test_application_needs_an_existing_organization(applications: ApplicationService) -> None:
     with pytest.raises(NotFoundError):
-        applications.create(organization_id=999_999, role="Engineer")
+        applications.create(organization_id=999_999, role="Engineer", channel=Channel.OTHER)
 
 
 def test_getting_a_missing_application_raises_not_found(
@@ -77,14 +79,16 @@ def test_search_filters_and_orders_by_most_recently_applied(
     older = applications.create(
         organization_id=acme.id,
         role="Data Engineer",
+        channel=Channel.OTHER,
         applied_at=date(2026, 1, 5),
     )
     newer = applications.create(
         organization_id=globex.id,
         role="Platform Engineer",
+        channel=Channel.OTHER,
         applied_at=date(2026, 3, 1),
     )
-    unapplied = applications.create(organization_id=acme.id, role="SRE")
+    unapplied = applications.create(organization_id=acme.id, role="SRE", channel=Channel.OTHER)
 
     assert applications.search() == [newer, older, unapplied]
     assert applications.search(role="data") == [older]
@@ -97,7 +101,9 @@ def test_search_filters_and_orders_by_most_recently_applied(
 def test_update_changes_fields_but_not_the_pipeline_status(
     applications: ApplicationService, acme: Organization
 ) -> None:
-    application = applications.create(organization_id=acme.id, role="Engineer")
+    application = applications.create(
+        organization_id=acme.id, role="Engineer", channel=Channel.OTHER
+    )
 
     updated = applications.update(
         application.id,
@@ -116,7 +122,9 @@ def test_update_changes_fields_but_not_the_pipeline_status(
 def test_moving_an_application_to_a_missing_organization_is_rejected(
     applications: ApplicationService, acme: Organization
 ) -> None:
-    application = applications.create(organization_id=acme.id, role="Engineer")
+    application = applications.create(
+        organization_id=acme.id, role="Engineer", channel=Channel.OTHER
+    )
 
     with pytest.raises(NotFoundError):
         applications.update(application.id, organization_id=999_999)
@@ -125,8 +133,8 @@ def test_moving_an_application_to_a_missing_organization_is_rejected(
 def test_archived_applications_are_hidden_until_restored(
     applications: ApplicationService, acme: Organization
 ) -> None:
-    kept = applications.create(organization_id=acme.id, role="Engineer")
-    archived = applications.create(organization_id=acme.id, role="Manager")
+    kept = applications.create(organization_id=acme.id, role="Engineer", channel=Channel.OTHER)
+    archived = applications.create(organization_id=acme.id, role="Manager", channel=Channel.OTHER)
 
     applications.archive(archived.id)
 
@@ -143,7 +151,9 @@ def test_archived_applications_are_hidden_until_restored(
 def test_deleting_an_application_removes_its_events(
     applications: ApplicationService, acme: Organization
 ) -> None:
-    application = applications.create(organization_id=acme.id, role="Engineer")
+    application = applications.create(
+        organization_id=acme.id, role="Engineer", channel=Channel.OTHER
+    )
     event = applications.add_event(application.id, ApplicationEventType.APPLIED)
 
     applications.delete(application.id)
@@ -157,7 +167,9 @@ def test_deleting_an_application_removes_its_events(
 def test_an_organization_with_applications_cannot_be_deleted(
     applications: ApplicationService, organizations: OrganizationService, acme: Organization
 ) -> None:
-    application = applications.create(organization_id=acme.id, role="Engineer")
+    application = applications.create(
+        organization_id=acme.id, role="Engineer", channel=Channel.OTHER
+    )
 
     with pytest.raises(OrganizationInUseError):
         organizations.delete(acme.id)

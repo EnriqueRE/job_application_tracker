@@ -16,6 +16,7 @@ export function makeApplication(fields: Partial<Application> = {}): Application 
     location: null,
     work_arrangement: 'unspecified',
     vacancy_source: null,
+    channel: 'linkedin',
     vacancy_url: null,
     vacancy_age: null,
     applied_at: null,

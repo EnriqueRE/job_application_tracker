@@ -4,6 +4,7 @@ Every service wraps a SQLAlchemy ``Session``; methods ``flush`` but never commit
 so the caller owns the transaction.
 """
 
+from tracker.services.analytics import AnalyticsReport, AnalyticsService
 from tracker.services.applications import ApplicationService, ApplicationSort, SortOrder
 from tracker.services.contacts import ContactService
 from tracker.services.errors import (
@@ -19,6 +20,8 @@ from tracker.services.errors import (
 from tracker.services.organizations import OrganizationService, normalize_name
 
 __all__ = [
+    "AnalyticsReport",
+    "AnalyticsService",
     "ApplicationService",
     "ApplicationSort",
     "ConflictError",
