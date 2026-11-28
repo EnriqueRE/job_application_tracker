@@ -77,7 +77,7 @@ _Avoid_: Upcoming, pending
 ### Analytics
 
 **Furthest Stage**:
-The furthest pipeline stage an Application ever reached (applied, screening, interview, technical interview, final interview, or offer), taken from its status-bearing Application Events and its current Pipeline Status. An Application `rejected` after a final interview has a Furthest Stage of final interview. It is never set by hand: logging the missing Application Events corrects it.
+The furthest pipeline stage an Application ever reached (applied, screening, interview, technical interview, final interview, or offer), taken from its status-bearing Application Events, its current Pipeline Status, and its applied date (an Application with an applied date reached at least applied). An Application `rejected` after a final interview has a Furthest Stage of final interview. It is never set by hand: logging the missing Application Events corrects it.
 _Avoid_: Highest status, progress
 
 **Channel**:
