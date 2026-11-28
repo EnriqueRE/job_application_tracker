@@ -4,7 +4,14 @@ from datetime import date, datetime
 from typing import Annotated, Self
 from urllib.parse import urlsplit
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from tracker.domain import (
     ApplicationEventType,
@@ -23,6 +30,11 @@ def _http_url(value: str) -> str:
 
 HttpUrlString = Annotated[str, Field(max_length=2048), AfterValidator(_http_url)]
 """An http(s) URL kept exactly as entered (no normalization)."""
+
+NextActionDescription = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)
+]
+"""What a Next Action is, trimmed and never blank."""
 
 
 class ApplicationOrganization(BaseModel):
@@ -58,6 +70,8 @@ class ApplicationCreate(BaseModel):
     vacancy_age: str | None = Field(default=None, max_length=128)
     applied_at: date | None = None
     next_action_at: date | None = None
+    """The Next Action's date; sent together with ``next_action_description``."""
+    next_action_description: NextActionDescription | None = None
     job_description: str | None = None
     interview_notes: str | None = None
     application_notes: str | None = None
@@ -78,6 +92,9 @@ class ApplicationUpdate(BaseModel):
     vacancy_age: str | None = Field(default=None, max_length=128)
     applied_at: date | None = None
     next_action_at: date | None = None
+    """Change or clear it together with ``next_action_description``: a Next Action always has
+    both a date and a description."""
+    next_action_description: NextActionDescription | None = None
     job_description: str | None = None
     interview_notes: str | None = None
     application_notes: str | None = None
@@ -105,6 +122,9 @@ class ApplicationRead(BaseModel):
     vacancy_age: str | None
     applied_at: date | None
     next_action_at: date | None
+    """The Next Action's date (null when there is no Next Action)."""
+    next_action_description: str | None
+    """What the Next Action is (null when there is no Next Action)."""
     current_status: ApplicationStatus
     """The Pipeline Status."""
     status_overridden: bool

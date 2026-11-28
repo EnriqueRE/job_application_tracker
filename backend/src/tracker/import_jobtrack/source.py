@@ -37,6 +37,9 @@ ORGANIZATION_COLUMNS = (
     "updated_at",
     "archived_at",
 )
+IMPORTED_NEXT_ACTION = "Follow up"
+"""The description given to a Next Action imported from JobTrack."""
+
 APPLICATION_COLUMNS = (
     "id",
     "organization_id",
@@ -105,6 +108,10 @@ class JobTrackDatabase:
             row["status_overridden"] = bool(row["status_overridden"])
             row["applied_at"] = _date(row["applied_at"])
             row["next_action_at"] = _date(row["next_action_at"])
+            # JobTrack's next action was only a date; a Next Action also says what to do.
+            row["next_action_description"] = (
+                IMPORTED_NEXT_ACTION if row["next_action_at"] is not None else None
+            )
             row["application_notes"] = row.pop("notes")
             _convert_timestamps(row)
             yield row

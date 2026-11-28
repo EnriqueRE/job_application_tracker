@@ -32,12 +32,13 @@ const form = reactive({
   vacancy_url: source?.vacancy_url ?? '',
   applied_at: source?.applied_at ?? '',
   next_action_at: source?.next_action_at ?? '',
+  next_action_description: source?.next_action_description ?? '',
   job_description: source?.job_description ?? '',
   interview_notes: source?.interview_notes ?? '',
   application_notes: source?.application_notes ?? '',
 })
 
-type FieldErrors = Partial<Record<'organization' | 'role' | 'vacancy_url', string>>
+type FieldErrors = Partial<Record<'organization' | 'role' | 'vacancy_url' | 'next_action', string>>
 const fieldErrors = ref<FieldErrors>({})
 
 const create = useCreateApplication()
@@ -62,6 +63,9 @@ function validate(): FieldErrors {
   if (url && !isHttpUrl(url)) {
     errors.vacancy_url = 'Vacancy URL must start with http:// or https://.'
   }
+  if (!form.next_action_at !== !form.next_action_description.trim()) {
+    errors.next_action = 'A Next Action needs both a date and a description.'
+  }
   return errors
 }
 
@@ -75,6 +79,7 @@ function payload(organizationId: number): ApplicationCreate {
     vacancy_url: blankToNull(form.vacancy_url),
     applied_at: form.applied_at || null,
     next_action_at: form.next_action_at || null,
+    next_action_description: blankToNull(form.next_action_description),
     // Markdown keeps its whitespace; only an all-blank text counts as empty.
     job_description: blankToNull(form.job_description, { keepWhitespace: true }),
     interview_notes: blankToNull(form.interview_notes, { keepWhitespace: true }),
@@ -108,10 +113,12 @@ const textFields = [
   { key: 'location', label: 'Location' },
   { key: 'vacancy_source', label: 'Vacancy source' },
 ] as const
-const dateFields = [
-  { key: 'applied_at', label: 'Applied date' },
-  { key: 'next_action_at', label: 'Next action date' },
-] as const
+const dateFields = [{ key: 'applied_at', label: 'Applied date' }] as const
+
+function clearNextAction() {
+  form.next_action_at = ''
+  form.next_action_description = ''
+}
 const markdownFields = [
   { key: 'job_description', label: 'Job Description', rows: 16 },
   { key: 'interview_notes', label: 'Interview Notes', rows: 6 },
@@ -218,6 +225,50 @@ const inputClass =
             :class="inputClass"
           />
         </div>
+        <fieldset
+          class="grid min-w-0 gap-3 sm:col-span-2 sm:grid-cols-[12rem_1fr_auto] sm:items-end"
+          :aria-describedby="fieldErrors.next_action ? `${id}-next_action-error` : undefined"
+        >
+          <legend class="mb-1.5 text-sm font-medium">Next Action</legend>
+          <div class="grid gap-1.5">
+            <label :for="`${id}-next_action_at`" class="text-sm">Date</label>
+            <input
+              :id="`${id}-next_action_at`"
+              v-model="form.next_action_at"
+              name="next_action_at"
+              type="date"
+              :aria-invalid="fieldErrors.next_action ? 'true' : undefined"
+              :class="inputClass"
+            />
+          </div>
+          <div class="grid min-w-0 gap-1.5">
+            <label :for="`${id}-next_action_description`" class="text-sm">What to do</label>
+            <input
+              :id="`${id}-next_action_description`"
+              v-model="form.next_action_description"
+              name="next_action_description"
+              maxlength="255"
+              placeholder="Chase the recruiter…"
+              :aria-invalid="fieldErrors.next_action ? 'true' : undefined"
+              :class="inputClass"
+            />
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            :disabled="!form.next_action_at && !form.next_action_description"
+            @click="clearNextAction"
+          >
+            Clear
+          </Button>
+          <p
+            v-if="fieldErrors.next_action"
+            :id="`${id}-next_action-error`"
+            class="text-sm text-destructive sm:col-span-3"
+          >
+            {{ fieldErrors.next_action }}
+          </p>
+        </fieldset>
       </div>
 
       <div v-for="field in markdownFields" :key="field.key" class="grid gap-1.5">

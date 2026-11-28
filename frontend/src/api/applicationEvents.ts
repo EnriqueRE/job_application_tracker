@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/vue-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 
 import { APPLICATIONS_KEY, type ApplicationStatus } from './applications'
@@ -10,6 +10,9 @@ export type ApplicationEventCreate = Schemas['ApplicationEventCreate']
 export type ApplicationEventUpdate = Schemas['ApplicationEventUpdate']
 export type ApplicationEventMutation = Schemas['ApplicationEventMutation']
 export type ApplicationStatusRead = Schemas['ApplicationStatusRead']
+export type ApplicationEventTypeRead = Schemas['ApplicationEventTypeRead']
+export type NextActionChoice = Schemas['NextActionChoice']
+export type NextActionChange = Schemas['NextActionChange']
 
 /** Display labels for every Application Event type, in the order forms offer them. */
 export const APPLICATION_EVENT_TYPE_LABELS: Record<ApplicationEventType, string> = {
@@ -38,6 +41,30 @@ export const APPLICATION_EVENT_TYPES = Object.keys(
 export const STATUS_BEARING_EVENT_TYPES = APPLICATION_EVENT_TYPES.filter(
   (type) => !['note', 'contacted', 'follow_up'].includes(type),
 )
+
+export function fetchApplicationEventTypes(): Promise<ApplicationEventTypeRead[]> {
+  return unwrap(api.GET('/api/application-event-types'))
+}
+
+/** How each Application Event type behaves. It never changes while the app runs. */
+export function useApplicationEventTypes() {
+  return useQuery({
+    queryKey: ['application-event-types'],
+    queryFn: fetchApplicationEventTypes,
+    staleTime: Infinity,
+  })
+}
+
+/**
+ * The Next Action choice logging an event of `type` starts on, as the backend decides it:
+ * clear for an outcome, keep otherwise. Keep while the types haven't loaded.
+ */
+export function nextActionDefault(
+  types: ApplicationEventTypeRead[] | undefined,
+  type: ApplicationEventType,
+): NextActionChoice {
+  return types?.find((row) => row.event_type === type)?.next_action_default ?? 'keep'
+}
 
 export function addApplicationEvent(
   applicationId: number,

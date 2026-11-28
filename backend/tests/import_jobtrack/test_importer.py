@@ -85,6 +85,7 @@ def test_applications_keep_pipeline_status_override_and_notes_as_stored(
     assert application.vacancy_age == "2 weeks"
     assert application.applied_at == date(2026, 6, 15)
     assert application.next_action_at == date(2026, 7, 1)
+    assert application.next_action_description == "Follow up"
     assert application.current_status is ApplicationStatus.REJECTED
     assert application.status_overridden is True
     assert application.application_notes == "Referred by a friend"

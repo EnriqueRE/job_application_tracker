@@ -115,6 +115,9 @@ class Application(Base, TimestampMixin, ArchiveMixin):
     )
     """The Pipeline Status."""
     next_action_at: Mapped[date | None] = mapped_column(Date)
+    """The Next Action's date; set exactly when ``next_action_description`` is."""
+    next_action_description: Mapped[str | None] = mapped_column(String(255))
+    """What the Next Action is."""
     status_overridden: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     """True while a Status Override is in effect."""
     job_description: Mapped[str | None] = mapped_column(Text)
@@ -129,6 +132,10 @@ class Application(Base, TimestampMixin, ArchiveMixin):
     )
 
     __table_args__ = (
+        CheckConstraint(
+            "(next_action_at IS NULL) = (next_action_description IS NULL)",
+            name="next_action_complete",
+        ),
         Index("ix_applications_status_next_action", "current_status", "next_action_at"),
         Index("ix_applications_organization_status", "organization_id", "current_status"),
         Index("ix_applications_applied_at", "applied_at"),

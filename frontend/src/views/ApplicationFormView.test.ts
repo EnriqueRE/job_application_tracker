@@ -82,6 +82,7 @@ describe('New Application page', () => {
       vacancy_url: 'https://jobs.example.com/1',
       applied_at: '2026-11-10',
       next_action_at: null,
+      next_action_description: null,
       job_description: '# Backend Engineer',
       interview_notes: null,
       application_notes: null,
@@ -101,6 +102,21 @@ describe('New Application page', () => {
     expect(text).toContain('Role is required.')
     expect(text).toContain('Vacancy URL must start with http:// or https://.')
     expect(requestsMade(fetchMock).filter((r) => r.startsWith('POST'))).toEqual([])
+  })
+
+  it('asks for both the date and the description of a Next Action', async () => {
+    const { wrapper } = await mountAt('/applications/new')
+
+    await wrapper.get('input[name="next_action_at"]').setValue('2026-12-03')
+    await wrapper.get('form[data-testid="application-form"]').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('A Next Action needs both a date and a description.')
+
+    const clear = wrapper.findAll('button').find((b) => b.text() === 'Clear')!
+    await clear.trigger('click')
+    await wrapper.get('form[data-testid="application-form"]').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('A Next Action needs both a date and a description.')
   })
 
   it('shows the server validation message when the API rejects the Application', async () => {
@@ -214,12 +230,14 @@ describe('Edit Application page', () => {
     expect((wrapper.get('input[name="location"]').element as HTMLInputElement).value).toBe('Madrid')
     await wrapper.get('input[name="role"]').setValue('Senior Engineer')
     await wrapper.get('input[name="next_action_at"]').setValue('2026-11-20')
+    await wrapper.get('input[name="next_action_description"]').setValue('  Chase recruiter ')
     await wrapper.get('form[data-testid="application-form"]').trigger('submit')
     await flushPromises()
 
     expect(sentBodies['PATCH /api/applications/:id']).toEqual({
       role: 'Senior Engineer',
       next_action_at: '2026-11-20',
+      next_action_description: 'Chase recruiter',
     })
     expect(router.currentRoute.value.path).toBe('/applications/5')
   })

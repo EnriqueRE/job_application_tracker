@@ -152,6 +152,7 @@ describe('Application detail page', () => {
         event_type: 'applied',
         occurred_at: new Date('2026-11-05T14:30').toISOString(),
         notes: 'Sent CV',
+        next_action: { choice: 'keep' },
       })
       expect(section(wrapper, 'Timeline').text()).toContain('Sent CV')
       expect(wrapper.get('[data-testid="pipeline-status"]').text()).toContain('Applied')
@@ -211,6 +212,139 @@ describe('Application detail page', () => {
         `DELETE /api/applications/${application.id}/events/${event.id}`,
       )
       expect(section(wrapper, 'Timeline').text()).not.toContain('Mistake')
+    })
+  })
+
+  describe('Next Action', () => {
+    const EVENT_TYPES = [
+      { event_type: 'note', resulting_status: null, next_action_default: 'keep' },
+      { event_type: 'follow_up', resulting_status: null, next_action_default: 'keep' },
+      { event_type: 'offer', resulting_status: 'offer', next_action_default: 'keep' },
+      { event_type: 'rejected', resulting_status: 'rejected', next_action_default: 'clear' },
+    ]
+
+    /** The detail page for an Application with a Next Action; records the posted event. */
+    async function mountWithNextAction() {
+      const application = makeApplicationDetail({
+        next_action_at: '2026-12-03',
+        next_action_description: 'Chase recruiter',
+      })
+      const posted: unknown[] = []
+      const mounted = await mountDetail(application, {
+        'GET /api/application-event-types': () => Response.json(EVENT_TYPES),
+        'POST /api/applications/:id/events': async (request) => {
+          posted.push(await request.json())
+          const event = makeTimelineEvent()
+          return Response.json(
+            {
+              event: { ...event, application_id: application.id },
+              application: {
+                id: application.id,
+                current_status: 'saved',
+                status_overridden: false,
+              },
+            },
+            { status: 201 },
+          )
+        },
+      })
+      const timeline = section(mounted.wrapper, 'Timeline')
+      await buttonIn(timeline, 'Add event').trigger('click')
+      await flushPromises()
+      return { ...mounted, timeline, posted }
+    }
+
+    function radio(timeline: ReturnType<VueWrapper['get']>, label: string) {
+      const match = timeline
+        .get('[data-testid="next-action-choice"]')
+        .findAll('label')
+        .find((l) => l.text() === label)
+      if (!match) throw new Error(`No "${label}" choice`)
+      return match.get('input')
+    }
+
+    function checked(timeline: ReturnType<VueWrapper['get']>) {
+      return timeline
+        .get('[data-testid="next-action-choice"]')
+        .findAll('label')
+        .find((l) => (l.find('input').element as HTMLInputElement | undefined)?.checked)
+        ?.text()
+    }
+
+    it('shows the Next Action with its description', async () => {
+      const { wrapper } = await mountDetail(
+        makeApplicationDetail({
+          next_action_at: '2026-12-03',
+          next_action_description: 'Chase recruiter',
+        }),
+      )
+
+      expect(wrapper.text()).toContain('Chase recruiter · 2026-12-03')
+    })
+
+    it('starts on keep, and on clear for an outcome event', async () => {
+      const { timeline, posted } = await mountWithNextAction()
+
+      expect(timeline.text()).toContain('Chase recruiter · 2026-12-03')
+      expect(checked(timeline)).toBe('Keep')
+      await timeline.get('select[name="event_type"]').setValue('offer')
+      expect(checked(timeline)).toBe('Keep')
+      await timeline.get('select[name="event_type"]').setValue('rejected')
+      expect(checked(timeline)).toBe('Clear')
+
+      await buttonIn(timeline, 'Save event').trigger('click')
+      await flushPromises()
+      expect(posted).toEqual([expect.objectContaining({ next_action: { choice: 'clear' } })])
+    })
+
+    it('keeps a choice picked by hand when the event type changes', async () => {
+      const { timeline, posted } = await mountWithNextAction()
+
+      await timeline.get('select[name="event_type"]').setValue('rejected')
+      expect(checked(timeline)).toBe('Clear')
+      await radio(timeline, 'Keep').setValue(true)
+      await timeline.get('select[name="event_type"]').setValue('note')
+      await timeline.get('select[name="event_type"]').setValue('rejected')
+      expect(checked(timeline)).toBe('Keep')
+
+      await buttonIn(timeline, 'Save event').trigger('click')
+      await flushPromises()
+      expect(posted).toEqual([expect.objectContaining({ next_action: { choice: 'keep' } })])
+    })
+
+    it('replaces the Next Action, asking for both a date and a description', async () => {
+      const { timeline, posted } = await mountWithNextAction()
+
+      await timeline.get('select[name="event_type"]').setValue('follow_up')
+      await radio(timeline, 'Replace').setValue(true)
+      await timeline.get('input[name="next_action_at"]').setValue('2026-12-12')
+      await buttonIn(timeline, 'Save event').trigger('click')
+      await flushPromises()
+      expect(timeline.text()).toContain('A Next Action needs both a date and a description.')
+      expect(posted).toEqual([])
+
+      await timeline.get('input[name="next_action_description"]').setValue(' Chase again ')
+      await buttonIn(timeline, 'Save event').trigger('click')
+      await flushPromises()
+      expect(posted).toEqual([
+        expect.objectContaining({
+          event_type: 'follow_up',
+          next_action: { choice: 'replace', at: '2026-12-12', description: 'Chase again' },
+        }),
+      ])
+    })
+
+    it('offers to set a Next Action when there is none', async () => {
+      const { wrapper } = await mountDetail(makeApplicationDetail(), {
+        'GET /api/application-event-types': () => Response.json(EVENT_TYPES),
+      })
+      const timeline = section(wrapper, 'Timeline')
+      await buttonIn(timeline, 'Add event').trigger('click')
+      await flushPromises()
+
+      await timeline.get('select[name="event_type"]').setValue('rejected')
+      expect(checked(timeline)).toBe('None')
+      expect(radio(timeline, 'Set one').element.checked).toBe(false)
     })
   })
 

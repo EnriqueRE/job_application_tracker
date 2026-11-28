@@ -64,3 +64,45 @@ def test_baseline_upgrades_an_empty_database_and_downgrades_cleanly(
         assert DOMAIN_TABLES.isdisjoint(inspect(probe).get_table_names())
     finally:
         probe.dispose()
+
+
+def test_next_action_migration_describes_date_only_next_actions_as_follow_up(
+    empty_database_url: str,
+) -> None:
+    """JobTrack Next Actions were only a date; after 0003 every one also says what to do."""
+    config = _alembic_config()
+    probe = create_engine(empty_database_url)
+    try:
+        command.upgrade(config, "0002")
+        with probe.begin() as connection:
+            organization_id = connection.execute(
+                text(
+                    "INSERT INTO organizations (organization_type, name, normalized_name, "
+                    "priority, created_at, updated_at) "
+                    "VALUES ('company', 'Acme', 'acme', 3, now(), now()) RETURNING id"
+                )
+            ).scalar_one()
+            for role, next_action_at in (("Dated", "2026-07-01"), ("Undated", None)):
+                connection.execute(
+                    text(
+                        "INSERT INTO applications (organization_id, role, work_arrangement, "
+                        "current_status, next_action_at, status_overridden, created_at, "
+                        "updated_at) VALUES (:organization_id, :role, 'unspecified', "
+                        "'applied', :next_action_at, false, now(), now())"
+                    ),
+                    {
+                        "organization_id": organization_id,
+                        "role": role,
+                        "next_action_at": next_action_at,
+                    },
+                )
+
+        command.upgrade(config, "head")
+
+        with probe.connect() as connection:
+            rows = connection.execute(
+                text("SELECT role, next_action_description FROM applications ORDER BY role")
+            ).all()
+        assert [tuple(row) for row in rows] == [("Dated", "Follow up"), ("Undated", None)]
+    finally:
+        probe.dispose()

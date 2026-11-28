@@ -68,7 +68,11 @@ def test_patch_changes_only_the_given_fields(client: TestClient, acme: Organizat
 
     response = client.patch(
         f"/api/applications/{created['id']}",
-        json={"interview_notes": "## Round 1\n\nWent well", "next_action_at": "2026-11-20"},
+        json={
+            "interview_notes": "## Round 1\n\nWent well",
+            "next_action_at": "2026-11-20",
+            "next_action_description": "Chase recruiter",
+        },
     )
 
     assert response.status_code == 200
@@ -183,8 +187,16 @@ def test_list_sorts_by_next_action_date_keeping_undated_last(
     client: TestClient, acme: Organization
 ) -> None:
     create(client, acme, role="No action")
-    create(client, acme, role="Later", next_action_at="2026-12-01")
-    create(client, acme, role="Sooner", next_action_at="2026-11-15")
+    create(
+        client, acme, role="Later", next_action_at="2026-12-01", next_action_description="Follow up"
+    )
+    create(
+        client,
+        acme,
+        role="Sooner",
+        next_action_at="2026-11-15",
+        next_action_description="Follow up",
+    )
 
     params = {"sort": "next_action_at", "order": "asc"}
     assert roles(client.get("/api/applications", params=params)) == [
@@ -282,12 +294,30 @@ def fixed_today(client: TestClient) -> date:
 def test_due_lists_overdue_and_next_seven_days_soonest_first(
     client: TestClient, fixed_today: date, acme: Organization
 ) -> None:
-    create(client, acme, role="Day 8", next_action_at="2026-11-20")
-    create(client, acme, role="Day 7", next_action_at="2026-11-19")
-    create(client, acme, role="Today", next_action_at="2026-11-12")
-    create(client, acme, role="Overdue", next_action_at="2026-11-01")
+    create(
+        client, acme, role="Day 8", next_action_at="2026-11-20", next_action_description="Follow up"
+    )
+    create(
+        client, acme, role="Day 7", next_action_at="2026-11-19", next_action_description="Follow up"
+    )
+    create(
+        client, acme, role="Today", next_action_at="2026-11-12", next_action_description="Follow up"
+    )
+    create(
+        client,
+        acme,
+        role="Overdue",
+        next_action_at="2026-11-01",
+        next_action_description="Follow up",
+    )
     create(client, acme, role="No next action")
-    archived = create(client, acme, role="Archived overdue", next_action_at="2026-11-02")
+    archived = create(
+        client,
+        acme,
+        role="Archived overdue",
+        next_action_at="2026-11-02",
+        next_action_description="Follow up",
+    )
     client.post(f"/api/applications/{archived['id']}/archive")
 
     assert roles(client.get("/api/applications/due")) == ["Overdue", "Today", "Day 7"]
@@ -296,8 +326,12 @@ def test_due_lists_overdue_and_next_seven_days_soonest_first(
 def test_due_uses_the_callers_today_when_given(
     client: TestClient, fixed_today: date, acme: Organization
 ) -> None:
-    create(client, acme, role="Day 8", next_action_at="2026-11-20")
-    create(client, acme, role="Today", next_action_at="2026-11-12")
+    create(
+        client, acme, role="Day 8", next_action_at="2026-11-20", next_action_description="Follow up"
+    )
+    create(
+        client, acme, role="Today", next_action_at="2026-11-12", next_action_description="Follow up"
+    )
 
     # The browser is already on 2026-11-13 while the server is still on 2026-11-12.
     response = client.get("/api/applications/due", params={"today": "2026-11-13"})
