@@ -11,8 +11,24 @@ One job opportunity being pursued at one Organization, from first being saved th
 _Avoid_: Job, vacancy, opportunity, posting
 
 **Organization**:
-A company, recruiter, recruiting firm, or job portal that an Application is with.
-_Avoid_: Company (when the kind is not known), employer
+A company, recruiting firm, or job portal that an Application is with. Always an organization, never a single person: an individual recruiter is a Contact.
+_Avoid_: Company (when the kind is not known), employer, recruiter (for a person)
+
+**Contact**:
+A person the candidate deals with in a job search, such as a recruiter, a hiring manager, an interviewer, or an employee who referred them. A Contact usually works at an Organization but need not (an independent recruiter). That Organization is where they work now: when they move, it changes for every Application they took part in. A Contact takes part in Applications through Involvements, and can exist before taking part in any.
+_Avoid_: Person, lead, connection, networking contact
+
+**Involvement**:
+How a Contact takes part in one Application: as its recruiter, its hiring manager, an interviewer, a Referral, an Outreach, or otherwise. A Contact can have several Involvements on the same Application (a Referral who later interviews). It describes their part in that Application, not their job, which is the Contact's title. The Contact's Organization need not be the Application's: a recruiter at a recruiting firm, or a friend at another company, can be involved in an Application with Acme.
+_Avoid_: Role (that is the Application's job title), relationship, link
+
+**Referral**:
+An Involvement in which the Contact recommended the candidate for the Application's role.
+_Avoid_: Recommendation, reference
+
+**Outreach**:
+An Involvement in which the candidate approached the Contact about the Application's role. It says nothing about whether they answered; if they went on to refer the candidate, that is a Referral as well.
+_Avoid_: Cold message, networking
 
 **Application Event**:
 A dated entry in an Application's timeline (applied, screening, interview, follow-up, rejection, note, …).
@@ -26,7 +42,7 @@ _Avoid_: State, stage
 A Pipeline Status set by hand that events no longer replace until the override is cleared.
 
 **Archived**:
-An Application set aside from the active pipeline. It keeps the Pipeline Status and Next Action it had, is left out of status counts and Due Soon, and can be restored. Being Archived is not a Pipeline Status: an Application can be Archived while still in `interview`, and a `rejected` one need not be Archived.
+An Application set aside from the active pipeline. It keeps the Pipeline Status and Next Action it had, is left out of status counts and Due Soon, and can be restored. Analytics still counts it: Archiving tidies the active pipeline, it does not erase history. Being Archived is not a Pipeline Status: an Application can be Archived while still in `interview`, and a `rejected` one need not be Archived.
 _Avoid_: Closed, deleted, inactive
 
 **Active**:
@@ -57,6 +73,20 @@ A Next Action whose date is before today.
 **Due Soon**:
 An Active Application whose Next Action is Overdue, due today, or due within the next 7 days. The Pipeline Status plays no part: a `rejected` Application with an Overdue Next Action is Due Soon until its Next Action is cleared or it is Archived.
 _Avoid_: Upcoming, pending
+
+### Analytics
+
+**Furthest Stage**:
+The furthest pipeline stage an Application ever reached (applied, screening, interview, technical interview, final interview, or offer), taken from its status-bearing Application Events and its current Pipeline Status. An Application `rejected` after a final interview has a Furthest Stage of final interview. It is never set by hand: logging the missing Application Events corrects it.
+_Avoid_: Highest status, progress
+
+**Channel**:
+Where the candidate applied for an Application, from a fixed list: LinkedIn, company website, job portal, recruiting firm, or other. It is what analytics groups by; the free-text vacancy source keeps the detail. Being referred is not a Channel: it is a Referral Involvement, and an Application applied for on LinkedIn can also have one.
+_Avoid_: Source (that is the free-text vacancy source), origin
+
+**Response Rate**, **Interview Rate**, **Offer Rate**:
+Of the Applications whose Furthest Stage is at least applied, the share whose Furthest Stage is at least screening, at least interview, or offer. An Application still in `saved` was never sent, so it counts towards none of them.
+_Avoid_: Success rate, conversion (unqualified)
 
 ### Interview preparation
 
