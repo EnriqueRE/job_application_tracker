@@ -29,7 +29,8 @@ from tracker.db import get_session
 from tracker.settings import get_settings
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
-POSTGRES_IMAGE = "postgres:17-alpine"
+# Same image as compose.yaml, so tests run against the production Postgres version.
+POSTGRES_IMAGE = "postgres:17.7-alpine"
 
 
 def run_migrations(database_url: str) -> None:
