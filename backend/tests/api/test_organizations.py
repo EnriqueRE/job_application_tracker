@@ -5,6 +5,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from tracker.domain import Channel
 from tracker.services import ApplicationService
 
 
@@ -165,7 +166,9 @@ def test_archiving_an_organization_with_active_applications_is_blocked(
     client: TestClient, db_session: Session
 ) -> None:
     acme = create(client, name="Acme")
-    ApplicationService(db_session).create(organization_id=acme["id"], role="Backend Engineer")
+    ApplicationService(db_session).create(
+        organization_id=acme["id"], role="Backend Engineer", channel=Channel.OTHER
+    )
 
     response = client.post(f"/api/organizations/{acme['id']}/archive")
 

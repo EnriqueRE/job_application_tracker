@@ -18,7 +18,7 @@ from tracker.api.schemas.applications import (
     StatusCount,
 )
 from tracker.db import get_session
-from tracker.domain import Application, ApplicationStatus
+from tracker.domain import Application, ApplicationStatus, Channel
 from tracker.services import ApplicationService, ApplicationSort, SortOrder
 
 router = APIRouter(prefix="/applications", tags=["applications"])
@@ -37,6 +37,9 @@ def list_applications(
         list[ApplicationStatus] | None,
         Query(description="Keep Applications in any of these Pipeline Statuses"),
     ] = None,
+    channel: Annotated[
+        list[Channel] | None, Query(description="Keep Applications with any of these Channels")
+    ] = None,
     include_archived: bool = False,
     sort: ApplicationSort = ApplicationSort.APPLIED_AT,
     order: Annotated[
@@ -47,6 +50,7 @@ def list_applications(
         organization_name=organization,
         role=role,
         statuses=status or (),
+        channels=channel or (),
         include_archived=include_archived,
         sort=sort,
         order=order,

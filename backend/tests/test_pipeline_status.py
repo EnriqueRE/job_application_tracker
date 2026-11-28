@@ -10,6 +10,7 @@ from tracker.domain import (
     Application,
     ApplicationEventType,
     ApplicationStatus,
+    Channel,
     OrganizationType,
 )
 from tracker.services import (
@@ -33,7 +34,7 @@ def application(db_session: Session, applications: ApplicationService) -> Applic
     acme = OrganizationService(db_session).create(
         name="Acme", organization_type=OrganizationType.COMPANY
     )
-    return applications.create(organization_id=acme.id, role="Engineer")
+    return applications.create(organization_id=acme.id, role="Engineer", channel=Channel.OTHER)
 
 
 def test_events_derive_status_and_respect_a_status_override(

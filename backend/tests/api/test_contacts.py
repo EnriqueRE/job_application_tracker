@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from tracker.domain import Organization, OrganizationType
+from tracker.domain import Channel, Organization, OrganizationType
 from tracker.services import (
     ApplicationService,
     ContactService,
@@ -31,7 +31,11 @@ def hays(db_session: Session) -> Organization:
 
 @pytest.fixture
 def application_id(db_session: Session, acme: Organization) -> int:
-    return ApplicationService(db_session).create(organization_id=acme.id, role="Engineer").id
+    return (
+        ApplicationService(db_session)
+        .create(organization_id=acme.id, role="Engineer", channel=Channel.OTHER)
+        .id
+    )
 
 
 def create_contact(client: TestClient, **fields: Any) -> dict[str, Any]:
@@ -166,7 +170,11 @@ def test_the_same_kind_twice_is_refused_and_nothing_is_added(
 def test_a_contact_detail_lists_involvements_across_applications(
     client: TestClient, db_session: Session, acme: Organization, application_id: int
 ) -> None:
-    other = ApplicationService(db_session).create(organization_id=acme.id, role="Lead").id
+    other = (
+        ApplicationService(db_session)
+        .create(organization_id=acme.id, role="Lead", channel=Channel.OTHER)
+        .id
+    )
     jane = create_contact(client)
     involve(client, application_id, jane["id"], "outreach", "referral")
     involve(client, other, jane["id"], "interviewer")
@@ -195,7 +203,11 @@ def test_removing_an_involvement_keeps_the_contact(client: TestClient, applicati
 def test_an_involvement_is_only_removed_through_its_own_application(
     client: TestClient, db_session: Session, acme: Organization, application_id: int
 ) -> None:
-    other = ApplicationService(db_session).create(organization_id=acme.id, role="Lead").id
+    other = (
+        ApplicationService(db_session)
+        .create(organization_id=acme.id, role="Lead", channel=Channel.OTHER)
+        .id
+    )
     jane = create_contact(client)
     [involvement] = involve(client, application_id, jane["id"], "other").json()
 

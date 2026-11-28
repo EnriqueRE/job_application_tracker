@@ -2,12 +2,15 @@
 import { computed, reactive, ref, useId } from 'vue'
 
 import {
+  CHANNEL_LABELS,
+  CHANNELS,
   WORK_ARRANGEMENT_LABELS,
   useCreateApplication,
   useUpdateApplication,
   type ApplicationCreate,
   type ApplicationDetail,
   type ApplicationUpdate,
+  type Channel,
   type WorkArrangement,
 } from '@/api/applications'
 import MarkdownEditor from '@/components/MarkdownEditor.vue'
@@ -29,6 +32,8 @@ const form = reactive({
   location: source?.location ?? '',
   work_arrangement: source?.work_arrangement ?? ('unspecified' as WorkArrangement),
   vacancy_source: source?.vacancy_source ?? '',
+  /** Required; nothing is preselected for a new Application. */
+  channel: (source?.channel ?? '') as Channel | '',
   vacancy_url: source?.vacancy_url ?? '',
   applied_at: source?.applied_at ?? '',
   next_action_at: source?.next_action_at ?? '',
@@ -38,7 +43,9 @@ const form = reactive({
   application_notes: source?.application_notes ?? '',
 })
 
-type FieldErrors = Partial<Record<'organization' | 'role' | 'vacancy_url' | 'next_action', string>>
+type FieldErrors = Partial<
+  Record<'organization' | 'role' | 'channel' | 'vacancy_url' | 'next_action', string>
+>
 const fieldErrors = ref<FieldErrors>({})
 
 const create = useCreateApplication()
@@ -59,6 +66,7 @@ function validate(): FieldErrors {
   const errors: FieldErrors = {}
   if (!organization.value) errors.organization = 'Organization is required.'
   if (!form.role.trim()) errors.role = 'Role is required.'
+  if (!form.channel) errors.channel = 'Channel is required.'
   const url = form.vacancy_url.trim()
   if (url && !isHttpUrl(url)) {
     errors.vacancy_url = 'Vacancy URL must start with http:// or https://.'
@@ -69,13 +77,14 @@ function validate(): FieldErrors {
   return errors
 }
 
-function payload(organizationId: number): ApplicationCreate {
+function payload(organizationId: number, channel: Channel): ApplicationCreate {
   return {
     organization_id: organizationId,
     role: form.role.trim(),
     location: blankToNull(form.location),
     work_arrangement: form.work_arrangement,
     vacancy_source: blankToNull(form.vacancy_source),
+    channel,
     vacancy_url: blankToNull(form.vacancy_url),
     applied_at: form.applied_at || null,
     next_action_at: form.next_action_at || null,
@@ -96,8 +105,8 @@ function submit() {
   create.reset()
   update.reset()
   fieldErrors.value = validate()
-  if (Object.keys(fieldErrors.value).length > 0 || !organization.value) return
-  const body = payload(organization.value.id)
+  if (Object.keys(fieldErrors.value).length > 0 || !organization.value || !form.channel) return
+  const body = payload(organization.value.id, form.channel)
   const onSuccess = (application: ApplicationDetail) => emit('saved', application)
   if (props.application) {
     const diff = changes(props.application, body)
@@ -184,6 +193,30 @@ const inputClass =
               {{ WORK_ARRANGEMENT_LABELS[value] }}
             </option>
           </select>
+        </div>
+        <div class="grid gap-1.5">
+          <label :for="`${id}-channel`" class="text-sm font-medium">Channel</label>
+          <select
+            :id="`${id}-channel`"
+            v-model="form.channel"
+            name="channel"
+            required
+            :aria-invalid="fieldErrors.channel ? 'true' : undefined"
+            :aria-describedby="fieldErrors.channel ? `${id}-channel-error` : undefined"
+            :class="inputClass"
+          >
+            <option value="" disabled>Where did you apply?</option>
+            <option v-for="value in CHANNELS" :key="value" :value="value">
+              {{ CHANNEL_LABELS[value] }}
+            </option>
+          </select>
+          <p
+            v-if="fieldErrors.channel"
+            :id="`${id}-channel-error`"
+            class="text-sm text-destructive"
+          >
+            {{ fieldErrors.channel }}
+          </p>
         </div>
         <div v-for="field in textFields" :key="field.key" class="grid gap-1.5">
           <label :for="`${id}-${field.key}`" class="text-sm font-medium">{{ field.label }}</label>

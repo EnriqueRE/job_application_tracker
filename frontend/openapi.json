@@ -1,6 +1,74 @@
 {
   "components": {
     "schemas": {
+      "AnalyticsRead": {
+        "description": "Analytics over every Application (Archived ones included) applied within the range.",
+        "properties": {
+          "applied_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied From"
+          },
+          "applied_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied To"
+          },
+          "by_channel": {
+            "items": {
+              "$ref": "#/components/schemas/ChannelFunnelRead"
+            },
+            "title": "By Channel",
+            "type": "array"
+          },
+          "funnel": {
+            "$ref": "#/components/schemas/FunnelRead"
+          },
+          "weekly": {
+            "items": {
+              "$ref": "#/components/schemas/WeekCountRead"
+            },
+            "title": "Weekly",
+            "type": "array"
+          },
+          "with_referral": {
+            "$ref": "#/components/schemas/FunnelRead"
+          },
+          "without_applied_date": {
+            "title": "Without Applied Date",
+            "type": "integer"
+          },
+          "without_referral": {
+            "$ref": "#/components/schemas/FunnelRead"
+          }
+        },
+        "required": [
+          "funnel",
+          "by_channel",
+          "with_referral",
+          "without_referral",
+          "weekly",
+          "without_applied_date",
+          "applied_from",
+          "applied_to"
+        ],
+        "title": "AnalyticsRead",
+        "type": "object"
+      },
       "ApplicationCreate": {
         "properties": {
           "application_notes": {
@@ -25,6 +93,9 @@
               }
             ],
             "title": "Applied At"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/Channel"
           },
           "interview_notes": {
             "anyOf": [
@@ -138,7 +209,8 @@
         },
         "required": [
           "organization_id",
-          "role"
+          "role",
+          "channel"
         ],
         "title": "ApplicationCreate",
         "type": "object"
@@ -180,6 +252,9 @@
               }
             ],
             "title": "Archived At"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/Channel"
           },
           "created_at": {
             "format": "date-time",
@@ -316,6 +391,7 @@
           "location",
           "work_arrangement",
           "vacancy_source",
+          "channel",
           "vacancy_url",
           "vacancy_age",
           "applied_at",
@@ -614,6 +690,9 @@
             ],
             "title": "Archived At"
           },
+          "channel": {
+            "$ref": "#/components/schemas/Channel"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -720,6 +799,7 @@
           "location",
           "work_arrangement",
           "vacancy_source",
+          "channel",
           "vacancy_url",
           "vacancy_age",
           "applied_at",
@@ -871,6 +951,16 @@
               }
             ],
             "title": "Applied At"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Channel"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "interview_notes": {
             "anyOf": [
@@ -1108,6 +1198,34 @@
           "kept_override_ids"
         ],
         "title": "BulkStatusResult",
+        "type": "object"
+      },
+      "Channel": {
+        "description": "Where the candidate applied for an Application. Being referred is not a Channel: it\nis a Referral Involvement.",
+        "enum": [
+          "linkedin",
+          "company_website",
+          "job_portal",
+          "recruiting_firm",
+          "other"
+        ],
+        "title": "Channel",
+        "type": "string"
+      },
+      "ChannelFunnelRead": {
+        "properties": {
+          "channel": {
+            "$ref": "#/components/schemas/Channel"
+          },
+          "funnel": {
+            "$ref": "#/components/schemas/FunnelRead"
+          }
+        },
+        "required": [
+          "channel",
+          "funnel"
+        ],
+        "title": "ChannelFunnelRead",
         "type": "object"
       },
       "ContactCreate": {
@@ -1517,6 +1635,64 @@
           }
         },
         "title": "ContactUpdate",
+        "type": "object"
+      },
+      "FunnelRead": {
+        "description": "How far a group of Applications got. Rates are shares of the applied count (the first\nstage), null when nothing in the group reached applied.",
+        "properties": {
+          "applications": {
+            "title": "Applications",
+            "type": "integer"
+          },
+          "interview_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interview Rate"
+          },
+          "offer_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Rate"
+          },
+          "response_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Rate"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageCountRead"
+            },
+            "title": "Stages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "applications",
+          "stages",
+          "response_rate",
+          "interview_rate",
+          "offer_rate"
+        ],
+        "title": "FunnelRead",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -2051,6 +2227,23 @@
         "title": "SortOrder",
         "type": "string"
       },
+      "StageCountRead": {
+        "properties": {
+          "reached": {
+            "title": "Reached",
+            "type": "integer"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/ApplicationStatus"
+          }
+        },
+        "required": [
+          "stage",
+          "reached"
+        ],
+        "title": "StageCountRead",
+        "type": "object"
+      },
       "StatusCount": {
         "description": "How many non-archived Applications are in one Pipeline Status.",
         "properties": {
@@ -2122,6 +2315,25 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "WeekCountRead": {
+        "properties": {
+          "applications": {
+            "title": "Applications",
+            "type": "integer"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "applications"
+        ],
+        "title": "WeekCountRead",
+        "type": "object"
+      },
       "WorkArrangement": {
         "description": "Where an Application expects the work to happen.",
         "enum": [
@@ -2141,6 +2353,78 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/analytics": {
+      "get": {
+        "description": "Computed from the live data on each request. Archived Applications are included.",
+        "operationId": "get_analytics_api_analytics_get",
+        "parameters": [
+          {
+            "description": "Only Applications applied on or after this date",
+            "in": "query",
+            "name": "applied_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only Applications applied on or after this date",
+              "title": "Applied From"
+            }
+          },
+          {
+            "description": "Only Applications applied on or before this date",
+            "in": "query",
+            "name": "applied_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only Applications applied on or before this date",
+              "title": "Applied To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Analytics",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
     "/api/application-event-types": {
       "get": {
         "description": "Every Application Event type with the Pipeline Status it sets (null when it leaves\nthe status unchanged) and the Next Action choice logging it starts on.",
@@ -2226,6 +2510,27 @@
               ],
               "description": "Keep Applications in any of these Pipeline Statuses",
               "title": "Status"
+            }
+          },
+          {
+            "description": "Keep Applications with any of these Channels",
+            "in": "query",
+            "name": "channel",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/Channel"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Keep Applications with any of these Channels",
+              "title": "Channel"
             }
           },
           {

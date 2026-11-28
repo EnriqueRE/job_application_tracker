@@ -1,5 +1,7 @@
 """Domain enum values, ported unchanged from JobTrack, and the event-to-status mapping."""
 
+import re
+from collections.abc import Iterable
 from enum import StrEnum
 
 
@@ -116,3 +118,55 @@ def default_next_action_choice(event_type: ApplicationEventType) -> NextActionCh
     if event_type in OUTCOME_EVENT_TYPES:
         return NextActionChoice.CLEAR
     return NextActionChoice.KEEP
+
+
+class Channel(StrEnum):
+    """Where the candidate applied for an Application. Being referred is not a Channel: it
+    is a Referral Involvement."""
+
+    LINKEDIN = "linkedin"
+    COMPANY_WEBSITE = "company_website"
+    JOB_PORTAL = "job_portal"
+    RECRUITING_FIRM = "recruiting_firm"
+    OTHER = "other"
+
+
+PIPELINE_STAGES: tuple[ApplicationStatus, ...] = (
+    ApplicationStatus.APPLIED,
+    ApplicationStatus.SCREENING,
+    ApplicationStatus.INTERVIEW,
+    ApplicationStatus.TECHNICAL_INTERVIEW,
+    ApplicationStatus.FINAL_INTERVIEW,
+    ApplicationStatus.OFFER,
+)
+"""The stages an Application moves through, in order. ``saved`` and the outcome statuses
+(rejected, withdrawn, closed, no_response) are not stages."""
+
+
+def furthest_stage(
+    statuses: Iterable[ApplicationStatus | None], *, applied: bool
+) -> ApplicationStatus | None:
+    """The Furthest Stage: the furthest of ``PIPELINE_STAGES`` among ``statuses`` (the
+    resulting statuses of an Application's events plus its current Pipeline Status), and at
+    least applied when the Application has an applied date. None if it reached no stage."""
+    reached = [PIPELINE_STAGES.index(s) for s in statuses if s in PIPELINE_STAGES]
+    if applied:
+        reached.append(0)
+    return PIPELINE_STAGES[max(reached)] if reached else None
+
+
+_COMPANY_WEBSITE = re.compile(r"sitio|\bsite\b|greenhouse|workable")
+_JOB_PORTAL = re.compile(r"glassdoor|\bocc\b|job board")
+
+
+def guess_channel(vacancy_source: str | None) -> Channel:
+    """A best guess at the Channel from a free-text vacancy source, for data that predates
+    Channels. The same rules as migration 0005."""
+    text = (vacancy_source or "").casefold()
+    if "linkedin" in text:
+        return Channel.LINKEDIN
+    if _COMPANY_WEBSITE.search(text):
+        return Channel.COMPANY_WEBSITE
+    if _JOB_PORTAL.search(text):
+        return Channel.JOB_PORTAL
+    return Channel.OTHER

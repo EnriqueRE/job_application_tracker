@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
 
+import AnalyticsView from './views/AnalyticsView.vue'
 import ApplicationDetailView from './views/ApplicationDetailView.vue'
 import ApplicationFormView from './views/ApplicationFormView.vue'
 import ApplicationsView from './views/ApplicationsView.vue'
@@ -37,6 +38,7 @@ export function createAppRouter(history: RouterHistory = createWebHistory()) {
         component: OrganizationFormView,
         props: true,
       },
+      { path: '/analytics', name: 'analytics', component: AnalyticsView },
       { path: '/contacts', name: 'contacts', component: ContactsView },
       // `/contacts/new` must stay ahead of any `/contacts/:id` route.
       { path: '/contacts/new', name: 'contact-new', component: ContactFormView },

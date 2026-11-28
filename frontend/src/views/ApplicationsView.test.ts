@@ -112,6 +112,20 @@ describe('Applications list', () => {
       expect(wrapper.get<HTMLInputElement>('input[name="archived"]').element.checked).toBe(true)
     })
 
+    it('filters by Channel, keeping it in the URL', async () => {
+      const { wrapper, router, fetchMock } = await mountAt('/applications')
+
+      await wrapper.get('select[name="channel"]').setValue('other')
+      await flushPromises()
+
+      expect(router.currentRoute.value.query).toMatchObject({ channel: 'other' })
+      expect(listRequests(fetchMock).at(-1)).toBe('GET /api/applications?channel=other')
+
+      await wrapper.get('select[name="channel"]').setValue('')
+      await flushPromises()
+      expect(router.currentRoute.value.query.channel).toBeUndefined()
+    })
+
     it('puts typed text filters in the URL and refetches', async () => {
       const { wrapper, router, fetchMock } = await mountAt('/applications')
 

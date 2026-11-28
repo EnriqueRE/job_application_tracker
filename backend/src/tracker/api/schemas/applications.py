@@ -16,6 +16,7 @@ from pydantic import (
 from tracker.domain import (
     ApplicationEventType,
     ApplicationStatus,
+    Channel,
     OrganizationType,
     WorkArrangement,
 )
@@ -66,6 +67,8 @@ class ApplicationCreate(BaseModel):
     location: str | None = Field(default=None, max_length=255)
     work_arrangement: WorkArrangement = WorkArrangement.UNSPECIFIED
     vacancy_source: str | None = Field(default=None, max_length=255)
+    channel: Channel
+    """Where the candidate applied; required."""
     vacancy_url: HttpUrlString | None = None
     vacancy_age: str | None = Field(default=None, max_length=128)
     applied_at: date | None = None
@@ -88,6 +91,7 @@ class ApplicationUpdate(BaseModel):
     location: str | None = Field(default=None, max_length=255)
     work_arrangement: WorkArrangement | None = None
     vacancy_source: str | None = Field(default=None, max_length=255)
+    channel: Channel | None = None
     vacancy_url: HttpUrlString | None = None
     vacancy_age: str | None = Field(default=None, max_length=128)
     applied_at: date | None = None
@@ -101,7 +105,7 @@ class ApplicationUpdate(BaseModel):
 
     @model_validator(mode="after")
     def _required_fields_are_not_cleared(self) -> Self:
-        for field in ("organization_id", "role", "work_arrangement"):
+        for field in ("organization_id", "role", "work_arrangement", "channel"):
             if field in self.model_fields_set and getattr(self, field) is None:
                 raise ValueError(f"{field} cannot be null")
         return self
@@ -118,6 +122,8 @@ class ApplicationRead(BaseModel):
     location: str | None
     work_arrangement: WorkArrangement
     vacancy_source: str | None
+    channel: Channel
+    """Where the candidate applied."""
     vacancy_url: str | None
     vacancy_age: str | None
     applied_at: date | None

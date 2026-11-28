@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Analytics
+         * @description Computed from the live data on each request. Archived Applications are included.
+         */
+        get: operations["get_analytics_api_analytics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/application-event-types": {
         parameters: {
             query?: never;
@@ -463,12 +483,32 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AnalyticsRead
+         * @description Analytics over every Application (Archived ones included) applied within the range.
+         */
+        AnalyticsRead: {
+            /** Applied From */
+            applied_from: string | null;
+            /** Applied To */
+            applied_to: string | null;
+            /** By Channel */
+            by_channel: components["schemas"]["ChannelFunnelRead"][];
+            funnel: components["schemas"]["FunnelRead"];
+            /** Weekly */
+            weekly: components["schemas"]["WeekCountRead"][];
+            with_referral: components["schemas"]["FunnelRead"];
+            /** Without Applied Date */
+            without_applied_date: number;
+            without_referral: components["schemas"]["FunnelRead"];
+        };
         /** ApplicationCreate */
         ApplicationCreate: {
             /** Application Notes */
             application_notes?: string | null;
             /** Applied At */
             applied_at?: string | null;
+            channel: components["schemas"]["Channel"];
             /** Interview Notes */
             interview_notes?: string | null;
             /** Job Description */
@@ -504,6 +544,7 @@ export interface components {
             applied_at: string | null;
             /** Archived At */
             archived_at: string | null;
+            channel: components["schemas"]["Channel"];
             /**
              * Created At
              * Format: date-time
@@ -635,6 +676,7 @@ export interface components {
             applied_at: string | null;
             /** Archived At */
             archived_at: string | null;
+            channel: components["schemas"]["Channel"];
             /**
              * Created At
              * Format: date-time
@@ -719,6 +761,7 @@ export interface components {
             application_notes?: string | null;
             /** Applied At */
             applied_at?: string | null;
+            channel?: components["schemas"]["Channel"] | null;
             /** Interview Notes */
             interview_notes?: string | null;
             /** Job Description */
@@ -780,6 +823,18 @@ export interface components {
             applications: components["schemas"]["ApplicationRead"][];
             /** Kept Override Ids */
             kept_override_ids: number[];
+        };
+        /**
+         * Channel
+         * @description Where the candidate applied for an Application. Being referred is not a Channel: it
+         *     is a Referral Involvement.
+         * @enum {string}
+         */
+        Channel: "linkedin" | "company_website" | "job_portal" | "recruiting_firm" | "other";
+        /** ChannelFunnelRead */
+        ChannelFunnelRead: {
+            channel: components["schemas"]["Channel"];
+            funnel: components["schemas"]["FunnelRead"];
         };
         /** ContactCreate */
         ContactCreate: {
@@ -888,6 +943,23 @@ export interface components {
             phone?: string | null;
             /** Title */
             title?: string | null;
+        };
+        /**
+         * FunnelRead
+         * @description How far a group of Applications got. Rates are shares of the applied count (the first
+         *     stage), null when nothing in the group reached applied.
+         */
+        FunnelRead: {
+            /** Applications */
+            applications: number;
+            /** Interview Rate */
+            interview_rate: number | null;
+            /** Offer Rate */
+            offer_rate: number | null;
+            /** Response Rate */
+            response_rate: number | null;
+            /** Stages */
+            stages: components["schemas"]["StageCountRead"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1058,6 +1130,12 @@ export interface components {
          * @enum {string}
          */
         SortOrder: "asc" | "desc";
+        /** StageCountRead */
+        StageCountRead: {
+            /** Reached */
+            reached: number;
+            stage: components["schemas"]["ApplicationStatus"];
+        };
         /**
          * StatusCount
          * @description How many non-archived Applications are in one Pipeline Status.
@@ -1087,6 +1165,16 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** WeekCountRead */
+        WeekCountRead: {
+            /** Applications */
+            applications: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+        };
         /**
          * WorkArrangement
          * @description Where an Application expects the work to happen.
@@ -1102,6 +1190,40 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_analytics_api_analytics_get: {
+        parameters: {
+            query?: {
+                /** @description Only Applications applied on or after this date */
+                applied_from?: string | null;
+                /** @description Only Applications applied on or before this date */
+                applied_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_application_event_types_api_application_event_types_get: {
         parameters: {
             query?: never;
@@ -1131,6 +1253,8 @@ export interface operations {
                 role?: string | null;
                 /** @description Keep Applications in any of these Pipeline Statuses */
                 status?: components["schemas"]["ApplicationStatus"][] | null;
+                /** @description Keep Applications with any of these Channels */
+                channel?: components["schemas"]["Channel"][] | null;
                 include_archived?: boolean;
                 sort?: components["schemas"]["ApplicationSort"];
                 /** @description Applications without the sort date come last either way */

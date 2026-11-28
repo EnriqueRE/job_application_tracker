@@ -19,6 +19,7 @@ from tracker.domain import (
     ApplicationStatus,
     OrganizationType,
     WorkArrangement,
+    guess_channel,
 )
 
 ORGANIZATION_COLUMNS = (
@@ -113,6 +114,7 @@ class JobTrackDatabase:
                 IMPORTED_NEXT_ACTION if row["next_action_at"] is not None else None
             )
             row["application_notes"] = row.pop("notes")
+            row["channel"] = guess_channel(row["vacancy_source"])
             _convert_timestamps(row)
             yield row
 

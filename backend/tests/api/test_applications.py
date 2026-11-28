@@ -23,7 +23,12 @@ def acme(db_session: Session) -> Organization:
 def create(client: TestClient, organization: Organization, **fields: Any) -> dict[str, Any]:
     response = client.post(
         "/api/applications",
-        json={"organization_id": organization.id, "role": "Engineer", **fields},
+        json={
+            "organization_id": organization.id,
+            "role": "Engineer",
+            "channel": "other",
+            **fields,
+        },
     )
     assert response.status_code == 201, response.text
     body: dict[str, Any] = response.json()
@@ -354,7 +359,9 @@ def test_missing_application_is_404(client: TestClient) -> None:
 
 
 def test_application_for_a_missing_organization_is_404(client: TestClient) -> None:
-    response = client.post("/api/applications", json={"organization_id": 999999, "role": "x"})
+    response = client.post(
+        "/api/applications", json={"organization_id": 999999, "role": "x", "channel": "other"}
+    )
 
     assert response.status_code == 404
     assert "Organization" in response.json()["detail"]
@@ -363,7 +370,12 @@ def test_application_for_a_missing_organization_is_404(client: TestClient) -> No
 def test_vacancy_url_must_be_an_http_url(client: TestClient, acme: Organization) -> None:
     rejected = client.post(
         "/api/applications",
-        json={"organization_id": acme.id, "role": "x", "vacancy_url": "not a url"},
+        json={
+            "organization_id": acme.id,
+            "role": "x",
+            "channel": "other",
+            "vacancy_url": "not a url",
+        },
     )
     assert rejected.status_code == 422
     assert rejected.json()["detail"][0]["loc"][-1] == "vacancy_url"

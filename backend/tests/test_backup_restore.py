@@ -18,7 +18,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 from testcontainers.community.postgres import PostgresContainer
 
-from tracker.domain import ApplicationEventType, ApplicationStatus, OrganizationType
+from tracker.domain import ApplicationEventType, ApplicationStatus, Channel, OrganizationType
 from tracker.services import ApplicationService, OrganizationService
 from tracker.settings import get_settings
 
@@ -85,7 +85,10 @@ def _seed(database_url: str) -> None:
         )
         applications = ApplicationService(session)
         application = applications.create(
-            organization_id=acme.id, role="Engineer", job_description="# Ñandú role"
+            organization_id=acme.id,
+            role="Engineer",
+            channel=Channel.OTHER,
+            job_description="# Ñandú role",
         )
         applications.add_event(application.id, ApplicationEventType.SCREENING, notes="Call")
     engine.dispose()
