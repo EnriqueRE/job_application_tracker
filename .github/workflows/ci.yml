@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same PR or branch cancels the run still going for the old one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Versions match the Dockerfile, so CI checks what production runs.
+env:
+  PYTHON_VERSION: "3.13.9"
+  UV_VERSION: "0.13.7"
+  NODE_VERSION: "24.11.1"
+
+jobs:
+  backend:
+    name: Backend (ruff, mypy, pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Format
+        run: uv run ruff format --check .
+
+      - name: Types
+        run: uv run mypy
+
+      # The tests start Postgres (postgres:17.7-alpine, as in compose.yaml) through
+      # testcontainers, using the Docker that ubuntu-latest runners already have.
+      - name: Tests
+        run: uv run pytest
+
+  frontend:
+    name: Frontend (lint, types, vitest, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Format
+        run: npm run format:check
+
+      - name: Types
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm run test:run
+
+      - name: Build
+        run: npm run build
+
+  api-drift:
+    name: API types up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: uv sync --locked
+        working-directory: backend
+
+      - run: npm ci
+        working-directory: frontend
+
+      - name: Regenerate openapi.json and schema.d.ts
+        run: npm run gen:api
+        working-directory: frontend
+
+      - name: Fail if they changed
+        run: |
+          if ! git diff --exit-code -- frontend/openapi.json frontend/src/api/schema.d.ts; then
+            echo "::error::frontend/openapi.json or frontend/src/api/schema.d.ts is out of date. Run 'npm run gen:api' in frontend/ and commit the result."
+            exit 1
+          fi

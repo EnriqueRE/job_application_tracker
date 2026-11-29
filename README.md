@@ -119,3 +119,30 @@ In development the backend serves only `/api`. It serves the built SPA only when
 
 See [`backend/README.md`](backend/README.md) and [`frontend/README.md`](frontend/README.md)
 for checks, migrations and the generated API client.
+
+## CI
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request to
+`main` and every push to `main`, with the Python, uv and Node versions from the
+`Dockerfile`. All three jobs must pass:
+
+- **Backend**: `ruff check`, `ruff format --check`, `mypy` (strict) and `pytest`. The tests
+  start Postgres (`postgres:17.7-alpine`, as in `compose.yaml`) through testcontainers, so
+  they need Docker.
+- **Frontend**: lint, Prettier check, `vue-tsc`, vitest and the production build.
+- **API types up to date**: regenerates `frontend/openapi.json` and
+  `frontend/src/api/schema.d.ts` from the backend and fails if they differ from what is
+  committed. Fix it by running `npm run gen:api` in `frontend/` and committing the result.
+
+Run the same checks locally before pushing:
+
+```sh
+cd backend
+uv sync --locked
+uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
+
+cd ../frontend
+npm ci
+npm run lint && npm run format:check && npm run typecheck && npm run test:run && npm run build
+npm run gen:api && git diff --exit-code -- openapi.json src/api/schema.d.ts
+```

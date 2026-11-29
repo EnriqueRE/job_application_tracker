@@ -6,11 +6,17 @@ import { createMemoryHistory } from 'vue-router'
 import App from './App.vue'
 import { createAppRouter } from './router'
 
+/** Answers each API path with a body of the shape that endpoint returns: the health
+ * check an object, the list endpoints an (empty) array. A fresh Response per call, since a
+ * body can be read only once. */
+function fakeApi(input: RequestInfo | URL): Promise<Response> {
+  const url = new URL(input instanceof Request ? input.url : String(input), 'http://test')
+  const body = url.pathname === '/api/health' ? { status: 'ok', database: 'ok' } : []
+  return Promise.resolve(Response.json(body))
+}
+
 async function mountAt(path: string) {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn<typeof fetch>().mockResolvedValue(Response.json({ status: 'ok', database: 'ok' })),
-  )
+  vi.stubGlobal('fetch', vi.fn<typeof fetch>(fakeApi))
   const router = createAppRouter(createMemoryHistory())
   await router.push(path)
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
